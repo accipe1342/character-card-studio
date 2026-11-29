@@ -6,7 +6,7 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ---
 
-## [Unreleased]
+## [2.9.5] - 2026-11-29
 
 ### Fixed
 - **SCRIBE-01 could send a model name to the wrong provider.** Her model comes from CONFIG -> Model
