@@ -167,12 +167,16 @@ and stories live in `data/` and are kept.
 - Chats are kept; pick earlier ones from the panel
 - A personality of her own (a patient instructor over a composed, self-aware support unit) that you can simply chat with; edit it in `backend/config/helper_persona.txt`
 - **⇩ CARD** downloads SCRIBE-01 as a SillyTavern card, with her glossary as its lorebook
+- She can run on her own model: set it in **CONFIG → Model presets → SCRIBE-01**, and leave it blank to use whatever the studio you are in is using. Fill in the provider too, or she takes the studio's
+- **For a more detailed card, raise Rounds Per Message — not Reply Length Limit.** She builds a card over several rounds, each with its own room, and she tells you when she runs out ("step limit reached"). Reply Length Limit is the room for one reply: raising it gives her space to write the card into the chat instead of saving it, and then nothing lands in the changes list at all
 
 ### Config
-- Model presets per task, database backups and restore, model usage, project bundles (.zip export / import, with pictures)
+- Model presets per task (CHARACTER, LORE, TEXT, Critic and SCRIBE-01 can each use a different model), database backups and restore, model usage, project bundles (.zip export / import, with pictures)
 - SillyTavern connection for the Send buttons: address, optional basic-auth login, Test connection
-- Temperature slider (0.0–1.0) — controls creativity vs precision
-- Max Tokens dropdown (1024 / 2048 / 4096 / 8192)
+- **Generation Parameters** — Temperature (0.0–1.0, creativity vs precision), Max Tokens, Deep Extraction Max Tokens for TEXT studio entity passes, and **Requests at Once**: how many model calls the whole app may have in flight, counted across every job rather than per job. A call over the limit waits its turn instead of failing
+- **SCRIBE-01** — Rounds Per Message (how many tool-calling rounds she gets for one message; this is the dial for a more thorough card), Seconds Per Attempt, and Reply Length Limit (room for *one* of her replies — see the note under Helper below)
+- Settings save themselves a moment after you change them; the panel shows SAVED
+- **Model usage** lists calls and tokens per model with a **What for** column, so SCRIBE-01's rounds can be told apart from the studios' even when they share a model
 - Custom system prompt templates per generation type
 - API key management in-app for all three providers
 - Model picker with live fetch from NanoGPT or OpenRouter (shows context window and price per token)
