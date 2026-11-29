@@ -2,7 +2,6 @@
   "use_templates": true,
   "temperature": 0.7,
   "max_tokens": 4096,
-  "max_parallel": 6,
   "model_presets": {
     "extract": {
       "provider": "",
