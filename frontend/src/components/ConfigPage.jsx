@@ -27,8 +27,34 @@
  */
 
 import { testSillyTavern, MAX_PARALLEL_HARD } from "../lib/api";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import AdminPanels from "./AdminPanels";
+
+// The numeric settings on this page. They live in the same state object as the prompt templates and
+// the same settings.json, but they have no Save button of their own: the sliders sit in panels above
+// the template editor, and "Save Templates" is the only button that ever persisted them. Dragging a
+// slider and navigating away therefore lost the change. These save themselves, shortly after the last
+// move, and only these keys are sent - a half-typed prompt template must not be written out with them.
+const SETTING_KEYS = ["temperature", "max_tokens", "extract_max_tokens", "max_parallel",
+                      "helper_max_steps", "helper_reply_tokens", "helper_timeout"];
+const SETTLE_MS = 700;
+
+function SettingsSaveState({ state }) {
+  if (!state) return null;
+  const failed = state !== "saving" && state !== "saved";
+  return (
+    <span style={{ fontSize: 10, letterSpacing: "0.06em", fontWeight: 700,
+                   color: failed ? "var(--signal-danger, #c0392b)" : "var(--signal-text-dim)" }}>
+      {state === "saving" ? "SAVING..." : state === "saved" ? "SAVED" : state.toUpperCase()}
+    </span>
+  );
+}
+
+function pickSettings(obj) {
+  const out = {};
+  for (const k of SETTING_KEYS) if (obj?.[k] !== undefined) out[k] = obj[k];
+  return out;
+}
 
 const DEFAULT_CHAR_TEMPLATE = `You are converting scraped fandom wiki data into a SillyTavern character card.
 
@@ -100,12 +126,43 @@ export default function ConfigPage({ t = {}, showToast }) {
   const [showKeys, setShowKeys] = useState({});
   const [saving, setSaving] = useState(false);
   const [savingEnv, setSavingEnv] = useState(false);
+  const [settingsState, setSettingsState] = useState("");     // "" | "saving" | "saved" | an error
+  const savedSettings = useRef(null);                         // the subset as last persisted; null until loaded
   const [error, setError] = useState("");
 
   useEffect(() => {
-    fetch("/api/config/prompts").then(r => r.json()).then(data => setTemplates(data)).catch(() => {});
+    fetch("/api/config/prompts").then(r => r.json()).then(data => {
+      setTemplates(data);
+      savedSettings.current = JSON.stringify(pickSettings(data));
+    }).catch(() => {});
     fetch("/api/config/env").then(r => r.json()).then(data => setEnvKeys(data)).catch(() => {});
   }, []);
+
+  // Save the settings a moment after the last change. Waiting lets a slider drag settle into one
+  // request instead of one per pixel; the ref means a reload, or a save that changed nothing, is not
+  // itself treated as a change and cannot loop.
+  useEffect(() => {
+    if (savedSettings.current === null) return;               // not loaded yet
+    const current = JSON.stringify(pickSettings(templates));
+    if (current === savedSettings.current) return;
+    const timer = setTimeout(async () => {
+      setSettingsState("saving");
+      try {
+        const res = await fetch("/api/config/prompts", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: current,                                      // only the settings; never the templates
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `Save failed (${res.status})`);
+        savedSettings.current = current;
+        setSettingsState("saved");
+      } catch (e) {
+        setSettingsState(e.message || "Could not save");       // left visible: a silent failure is the bug above
+      }
+    }, SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [templates]);
 
   async function saveTemplates() {
     setSaving(true); setError("");
@@ -184,7 +241,10 @@ export default function ConfigPage({ t = {}, showToast }) {
       <section className="signal-panel signal-screen-panel" style={{
         border: "1px solid var(--signal-border)", background: "var(--signal-bg-panel)", padding: 20, marginBottom: 20,
       }}>
-        <h2 className="signal-heading" style={{ margin: "0 0 16px", fontSize: 15 }}>Generation Parameters</h2>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "0 0 16px" }}>
+          <h2 className="signal-heading" style={{ margin: 0, fontSize: 15 }}>Generation Parameters</h2>
+          <SettingsSaveState state={settingsState} />
+        </div>
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
           {/* Temperature */}
@@ -285,7 +345,10 @@ export default function ConfigPage({ t = {}, showToast }) {
       <section className="signal-panel signal-screen-panel" style={{
         border: "1px solid var(--signal-border)", background: "var(--signal-bg-panel)", padding: 20, marginBottom: 20,
       }}>
-        <h2 className="signal-heading" style={{ margin: "0 0 4px", fontSize: 15 }}>SCRIBE-01</h2>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", margin: "0 0 4px" }}>
+          <h2 className="signal-heading" style={{ margin: 0, fontSize: 15 }}>SCRIBE-01</h2>
+          <SettingsSaveState state={settingsState} />
+        </div>
         <div style={{ fontSize: 10, color: "var(--signal-text-dim)", marginBottom: 16 }}>
           One message to SCRIBE-01 can take several rounds with the model, one after another. On a slow
           model that adds up, so these are the dials for trading thoroughness against waiting.

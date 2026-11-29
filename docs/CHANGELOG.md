@@ -9,6 +9,24 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
+- **CONFIG settings did not save.** Generation Parameters and SCRIBE-01 both hold sliders, and neither
+  panel had a save control: the only button that ever wrote them was "Save Templates", two panels
+  further down and named after something else. Dragging a slider and leaving the page lost the change,
+  which is why a saved `settings.json` could hold `temperature` and `use_templates` and none of
+  `extract_max_tokens`, `max_parallel`, `helper_max_steps`, `helper_reply_tokens` or `helper_timeout`.
+  The settings now save themselves shortly after the last change, with the panel showing SAVING and
+  SAVED, and a failure left on screen rather than swallowed. Only the settings keys are sent, so a
+  half-typed prompt template is never written out with them, and the saved templates and model presets
+  in the same file are left alone.
+
+- **A reply cut off at its token ceiling was reported as the model's bad formatting.** A model that
+  reaches its ceiling stops mid-JSON; the repair step then patches the fragment into an object, so the
+  answer looks fine while quietly missing whatever had not been written. The notice said the model
+  "returned a malformed response", which blames its formatting and points nowhere. It now says the
+  reply was cut off, and names the setting that lifts it. SCRIBE-01's own warning about this was
+  looking for one provider's spelling of the reason, so a provider reporting `max_tokens` went
+  unreported; it also told you to raise Max Tokens, which does not govern her - her room for one
+  answer is Reply Length Limit, and that is what the message names now, along with the ceiling it hit.
 - The model chip follows the card you open. It used to keep whatever was last selected, so opening a
   card built with OpenRouter and pressing Regenerate quietly ran it somewhere else. Picking in the
   chip still wins from then on - that is what 2.9.3 made generation honour - this only sets it when a

@@ -687,6 +687,16 @@ def _limits():
             _num("helper_timeout", HELPER_TIMEOUT, 15, 600))
 
 
+def cut_off_notice(room: int) -> str:
+    """What to tell someone whose answer stopped mid-sentence.
+
+    Her room for one answer is helper_reply_tokens, which _limits() reads - so this names Reply Length
+    Limit. It used to say 'Max tokens', a setting that does not govern her and would not have helped."""
+    return (f"Report: the model ran out of room mid-answer, so part of this may be unfinished. Its ceiling "
+            f"for one answer is {int(room):,} tokens - raise 'Reply Length Limit' in CONFIG -> SCRIBE-01, "
+            f"or use a model that does not spend its budget thinking.")
+
+
 def ask_model(provider, model, system, transcript, room=None, timeout=None, on_retry=None):
     if room is None:
         _steps, room, _t = _limits()
@@ -768,8 +778,8 @@ def api_helper_chat():
                 spend["completion_tokens"] += used.get("completion_tokens", 0)
                 spend["calls"] += 1
                 spend["provider"], spend["model"] = used.get("provider") or provider, used.get("model") or model
-                if used.get("finish_reason") == "length":
-                    spend["cut_off"] = True
+                if used.get("cut_off") or G.was_cut_off(used.get("finish_reason") or ""):
+                    spend["cut_off"] = True       # providers spell it "length", "max_tokens", ...
             say, acts = _parse(res)
             if acts:
                 names = ", ".join(str(a.get("tool") or "?") for a in acts[:MAX_ACTIONS])
@@ -795,8 +805,7 @@ def api_helper_chat():
         says.append(f"Report: stopped early. {err}")
     _run_set(run_id, done=True, message="writing the reply", changes=len(ctx["changes"]))
     if spend.get("cut_off"):      # a half-written answer explains a half-written card
-        says.append("Report: the model ran out of room mid-answer, so part of this may be unfinished. Raise "
-                    "'Max tokens' in CONFIG, or use a model that does not spend its budget thinking.")
+        says.append(cut_off_notice(room))
     reply = "\n\n".join(dict.fromkeys(s for s in says if s)) or "Report: done."
     meta = {**spend, "seconds": round(time.time() - t_start, 1), "steps": steps, "changes": len(ctx["changes"])}
     mid = _q("INSERT INTO helper_messages (chat_id, role, content, meta_json) VALUES (?, 'helper', ?, ?)",

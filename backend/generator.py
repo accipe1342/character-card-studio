@@ -339,7 +339,29 @@ def _as_object(parsed):
     return None
 
 
-def _extract_json_object(text: str) -> Dict[str, Any]:
+TRUNCATING_REASONS = ("length", "max_tokens", "max_output_tokens")
+
+
+def was_cut_off(finish_reason: str) -> bool:
+    """Did the reply stop because it ran out of room rather than because it was finished?"""
+    return str(finish_reason or "").strip().lower() in TRUNCATING_REASONS
+
+
+def _repair_notice(finish_reason: str = "", suffix: str = "") -> str:
+    if was_cut_off(finish_reason):
+        return ("JSON repaired" + suffix + " - the reply was cut off when it reached its token ceiling, "
+                "so part of the answer is missing. Raise Reply Length Limit (CONFIG -> SCRIBE-01) for "
+                "the helper, or Max Tokens for the studios.")
+    return "JSON repaired" + suffix + " - model returned malformed response"
+
+
+def _extract_json_object(text: str, finish_reason: str = "") -> Dict[str, Any]:
+    """`finish_reason` only changes what the warnings say, never what is returned.
+
+    A reply that stops because it reached its token ceiling is cut off mid-JSON, so repair is expected
+    and the repaired object is missing whatever had not been written yet. Reporting that as the model
+    returning a "malformed response" blames the model's formatting and hides the real cause, which is
+    a ceiling the person can raise."""
     # thinking models often write their reasoning first; the answer is what follows it
     text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL | re.IGNORECASE).strip()
     text = _strip_code_fences(text)
@@ -364,7 +386,7 @@ def _extract_json_object(text: str) -> Dict[str, Any]:
             from json_repair import repair_json
             repaired = repair_json(candidate, return_objects=True)
             if isinstance(repaired, dict):
-                _log_warn("JSON repaired - model returned malformed response")
+                _log_warn(_repair_notice(finish_reason))
                 return repaired
         except Exception as repair_err:
             _log_dim(f"  repair attempt failed: {repair_err}")
@@ -373,7 +395,7 @@ def _extract_json_object(text: str) -> Dict[str, Any]:
         from json_repair import repair_json
         repaired = repair_json(text, return_objects=True)
         if isinstance(repaired, dict):
-            _log_warn("JSON repaired (full text fallback)")
+            _log_warn(_repair_notice(finish_reason, " (full text fallback)"))
             return repaired
     except Exception:
         pass
@@ -779,6 +801,7 @@ def _request(
             _LAST_CALL.usage = {"provider": provider, "model": payload.get("model", model or ""),
                                 "task": task,
                                 "finish_reason": choice.get("finish_reason") or "",
+                                "cut_off": was_cut_off(choice.get("finish_reason") or ""),
                                 "prompt_tokens": int(usage.get("prompt_tokens") or 0),
                                 "completion_tokens": int(usage.get("completion_tokens") or 0),
                                 "seconds": round(time.time() - t0, 2)}
@@ -788,7 +811,7 @@ def _request(
                              usage.get("completion_tokens", 0), time.time() - t0, task=task)
             except Exception:
                 pass
-            return _extract_json_object(content)
+            return _extract_json_object(content, choice.get("finish_reason") or "")
 
         except Timeout:
             msg = (
