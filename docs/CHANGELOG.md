@@ -9,18 +9,19 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
-- **SCRIBE-01 stopped making cards and described them in the chat instead.** Her room for one reply was
-  raised from the 4,096 that came from CONFIG's Max Tokens to a fixed 8,192, on the reasoning that "an
-  answer here can hold a whole card". That reasoning is inverted. A card is built across rounds - each
-  round its own call with its own room - so no single reply ever needs to hold one, and room to hold a
-  whole card is room to paste it into `say` instead of calling `create_card`. The effect, in real logs:
-  before the change, a card took three to six rounds of a few hundred tokens each, with short replies
-  and entries in the CHANGES panel; after it, one round filled the whole 8,192-token ceiling, produced
-  a 16,000-character reply containing the entire card, called no tool, and the step loop ended with
-  nothing saved. Her ceiling is back to 4,096 and adjustable, and it no longer rises with the studios'
-  Max Tokens - that coupling meant raising Max Tokens for card generation silently re-broke her, with
-  nothing in CONFIG to explain why she had stopped using her tools. Detail comes from Rounds Per
-  Message, which is what the option now says.
+- **SCRIBE-01 could answer with a whole card and save nothing.** Asked for a character, she replied
+  with every field written out in the chat and the CHANGES panel stayed empty. The cause is a reply
+  that runs out of room: a model that reaches its ceiling stops mid-JSON, `json_repair` salvages the
+  fragment, and if the `actions` list had not been written yet it becomes empty - so no tool runs, no
+  card is created, and nothing reports a problem. Seen three times in one evening at a 8,192-token
+  ceiling, twice with `finish_reason=length` and once at 7,903 of 8,192; the same model and request
+  worked at 32,768, taking three to four rounds with short replies and cards saved. Her ceiling is
+  adjustable (CONFIG -> SCRIBE-01 -> Reply Length Limit) and the option now explains which way to
+  move it: raise it if answers are cut off, and use Rounds Per Message for a more thorough card.
+  Her ceiling also no longer rises and falls with the studios' Max Tokens - `_limits()` took
+  `max(hers, max_tokens)`, so tuning the studios silently moved her protocol budget with nothing in
+  CONFIG to explain why she had stopped calling her tools.
+
 - **CONFIG settings did not save.** Generation Parameters and SCRIBE-01 both hold sliders, and neither
   panel had a save control: the only button that ever wrote them was "Save Templates", two panels
   further down and named after something else. Dragging a slider and leaving the page lost the change,

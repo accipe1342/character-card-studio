@@ -48,13 +48,14 @@ def test_a_studio_max_tokens_cannot_raise_her_ceiling(monkeypatch):
     assert H._limits()[1] == 2048
 
 
-def test_her_default_reply_room_is_small_on_purpose(monkeypatch):
-    """4096 is the Nov-18 behaviour. At 8192 a flash model answered once with a 16,000-character card,
-    called no tool, and the step loop broke with nothing saved."""
+def test_her_default_reply_room_holds_a_card_plus_prose(monkeypatch):
+    """A create_card action built from real cards is 174-2,587 tokens before any "say" prose, and the
+    tool asks for mes_example and structured_profile in the same reply - so the default must leave
+    room for both. It was briefly 4096; see the note on MIN_REPLY_TOKENS for why that was wrong."""
     _cfg(monkeypatch, {})
-    assert H._limits()[1] == 4096, "raising this default is what broke card creation"
+    assert H._limits()[1] == 8192
     _cfg(monkeypatch, {"max_tokens": 131072})
-    assert H._limits()[1] == 4096, "a studio setting must not drag it back up"
+    assert H._limits()[1] == 8192, "a studio setting must not move her ceiling, up or down"
 
 
 # ------------------------------------------------- the retry is announced

@@ -658,16 +658,29 @@ def _short(obj):
     return s if len(s) <= RESULT_CHARS else s[:RESULT_CHARS] + "...(cut)"
 
 
-MIN_REPLY_TOKENS = 4096      # room for ONE reply, not for a whole card - deliberately small.
-                             # This was raised to 8192 on the reasoning that "an answer here can hold a
-                             # whole card; 4096 cuts one in half". That reasoning is inverted: a card is
-                             # built across steps, each step its own call with its own ceiling, so no
-                             # single reply ever needs to hold one. Room to hold a whole card is room to
-                             # paste it into "say" instead of calling create_card - which is what
-                             # happened: at 8192 a flash-tier model answered once with a 16,000-character
-                             # card, emitted no action, and the loop broke after one step with nothing
-                             # saved. At 4096 it cannot, so it falls back into the short-say-plus-action
-                             # shape the step loop depends on. Detail comes from helper_max_steps.
+MIN_REPLY_TOKENS = 8192      # room for ONE reply: a short "say" plus one tool call.
+                             #
+                             # Measured, not guessed. A create_card action built from real cards in
+                             # this app runs 174-2,587 tokens (median ~2,000) for the fields alone,
+                             # before a word of "say" - and 3a59e7b changed the tool's own hint to
+                             # "fill mes_example and structured_profile in the same reply", so that
+                             # payload is what one reply now has to carry. A verbose model adds
+                             # thousands more: one observed answer was 16,000 characters of prose.
+                             #
+                             # Both failures seen so far are the reply being CUT OFF, not too long:
+                             # json_repair then salvages the fragment, and if "actions" had not been
+                             # written yet _parse turns it into [] and nothing runs - no card, no
+                             # CHANGES entry, no error. At 8192 that happened three times in one
+                             # evening (two flagged finish_reason=length, one at 7,903 of 8,192). At
+                             # 32,768 the same model and the same request worked: 3-4 rounds, short
+                             # replies, cards saved.
+                             #
+                             # This was briefly lowered to 4096 on the theory that room to hold a
+                             # whole card is room to paste it into "say" instead of calling the tool.
+                             # The logs do not support it: 4096 worked in November only because the
+                             # tool asked for less back then, and 32,768 - four times the ceiling that
+                             # failed - works now. Raise this if answers are cut off; do not lower it
+                             # hoping for terseness. Detail comes from helper_max_steps.
 HELPER_TIMEOUT = 180         # seconds per attempt, and CONFIG can lower it.
                              # 90 was tried first, on the theory that someone watching the console
                              # should not wait three minutes for one attempt. Real measurements said

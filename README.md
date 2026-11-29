@@ -277,8 +277,19 @@ Delete the project folder. Nothing is written to your system, registry, or AppDa
 
 ## What's new
 
-See [docs/UPDATE-v2.6.md](docs/UPDATE-v2.6.md) for the v2.6 overview (SCRIBE-01, the new layout, card import), earlier ones for
-[v2.5](docs/UPDATE-v2.5.md) and [v2.4](docs/UPDATE-v2.4.md), and [docs/CHANGELOG.md](docs/CHANGELOG.md) for every change.
+The **2.9.x** line has been about making the app honest about what it is doing:
+
+- **Lorebook import** - a SillyTavern World Info `.json` becomes a LORE project with keys, order, position, depth and constant preserved
+- **Portable Windows build** - a zip you unzip and run; no Python, no Node, no installer
+- **Crawls follow the lore, not the trophy lists** - link scoring reads the page title, wiki redirects are followed, and accented titles scrape correctly
+- **The model chip shows the model that will actually be used**, and follows the card you open
+- **SCRIBE-01 says what she is doing** - which round she is on, when a request is being retried, and when an answer was cut off
+- **Model usage says what each call was for**, so the helper's rounds can be told apart from the studios' on the same model
+- **CONFIG settings save themselves**, and the request limit holds across the whole app rather than per job
+
+See [docs/CHANGELOG.md](docs/CHANGELOG.md) for every change, and the overviews for
+[v2.6](docs/UPDATE-v2.6.md) (SCRIBE-01, the new layout, card import),
+[v2.5](docs/UPDATE-v2.5.md) and [v2.4](docs/UPDATE-v2.4.md).
 
 ---
 

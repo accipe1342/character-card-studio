@@ -347,15 +347,21 @@ def was_cut_off(finish_reason: str) -> bool:
     return str(finish_reason or "").strip().lower() in TRUNCATING_REASONS
 
 
-def _repair_notice(finish_reason: str = "", suffix: str = "") -> str:
+# Which setting lifts the ceiling depends on who asked. _extract_json_object runs for every provider
+# call, so a notice naming SCRIBE-01 would reach a lore crawl that has nothing to do with her.
+_CEILING_SETTING = {"helper": "Reply Length Limit (CONFIG -> SCRIBE-01)",
+                    "extract": "Deep Extraction Max Tokens (CONFIG)"}
+
+
+def _repair_notice(finish_reason: str = "", suffix: str = "", task: str = "") -> str:
     if was_cut_off(finish_reason):
+        where = _CEILING_SETTING.get(task, "Max Tokens (CONFIG)")
         return ("JSON repaired" + suffix + " - the reply was cut off when it reached its token ceiling, "
-                "so part of the answer is missing. Raise Reply Length Limit (CONFIG -> SCRIBE-01) for "
-                "the helper, or Max Tokens for the studios.")
+                f"so part of the answer is missing. Raise {where}.")
     return "JSON repaired" + suffix + " - model returned malformed response"
 
 
-def _extract_json_object(text: str, finish_reason: str = "") -> Dict[str, Any]:
+def _extract_json_object(text: str, finish_reason: str = "", task: str = "") -> Dict[str, Any]:
     """`finish_reason` only changes what the warnings say, never what is returned.
 
     A reply that stops because it reached its token ceiling is cut off mid-JSON, so repair is expected
@@ -386,7 +392,7 @@ def _extract_json_object(text: str, finish_reason: str = "") -> Dict[str, Any]:
             from json_repair import repair_json
             repaired = repair_json(candidate, return_objects=True)
             if isinstance(repaired, dict):
-                _log_warn(_repair_notice(finish_reason))
+                _log_warn(_repair_notice(finish_reason, task=task))
                 return repaired
         except Exception as repair_err:
             _log_dim(f"  repair attempt failed: {repair_err}")
@@ -395,7 +401,7 @@ def _extract_json_object(text: str, finish_reason: str = "") -> Dict[str, Any]:
         from json_repair import repair_json
         repaired = repair_json(text, return_objects=True)
         if isinstance(repaired, dict):
-            _log_warn(_repair_notice(finish_reason, " (full text fallback)"))
+            _log_warn(_repair_notice(finish_reason, " (full text fallback)", task))
             return repaired
     except Exception:
         pass
@@ -811,7 +817,7 @@ def _request(
                              usage.get("completion_tokens", 0), time.time() - t0, task=task)
             except Exception:
                 pass
-            return _extract_json_object(content, choice.get("finish_reason") or "")
+            return _extract_json_object(content, choice.get("finish_reason") or "", task)
 
         except Timeout:
             msg = (

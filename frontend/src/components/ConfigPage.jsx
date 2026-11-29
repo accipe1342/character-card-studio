@@ -114,7 +114,7 @@ export default function ConfigPage({ t = {}, showToast }) {
     extract_max_tokens: 8000,
     max_parallel: MAX_PARALLEL_HARD,
     helper_max_steps: 6,
-    helper_reply_tokens: 4096,
+    helper_reply_tokens: 8192,
     helper_timeout: 180,
   });
   const [envKeys, setEnvKeys] = useState({
@@ -128,12 +128,23 @@ export default function ConfigPage({ t = {}, showToast }) {
   const [savingEnv, setSavingEnv] = useState(false);
   const [settingsState, setSettingsState] = useState("");     // "" | "saving" | "saved" | an error
   const savedSettings = useRef(null);                         // the subset as last persisted; null until loaded
+  const loaded = useRef(false);
+  const touched = useRef(new Set());                          // settings the user has moved this visit
+  const inFlight = useRef(null);                              // the body of the save currently posting
   const [error, setError] = useState("");
 
   useEffect(() => {
     fetch("/api/config/prompts").then(r => r.json()).then(data => {
-      setTemplates(data);
-      savedSettings.current = JSON.stringify(pickSettings(data));
+      // A slider moved while this was in flight must survive it: keep whatever the user has already
+      // touched and take the rest from the server. Overwriting it would lose a change silently, which
+      // is the exact failure this autosave exists to fix.
+      setTemplates(prev => {
+        const mine = {};
+        for (const k of SETTING_KEYS) if (touched.current.has(k)) mine[k] = prev[k];
+        return { ...data, ...mine };
+      });
+      savedSettings.current = JSON.stringify(pickSettings({ ...data }));
+      loaded.current = true;
     }).catch(() => {});
     fetch("/api/config/env").then(r => r.json()).then(data => setEnvKeys(data)).catch(() => {});
   }, []);
@@ -141,11 +152,17 @@ export default function ConfigPage({ t = {}, showToast }) {
   // Save the settings a moment after the last change. Waiting lets a slider drag settle into one
   // request instead of one per pixel; the ref means a reload, or a save that changed nothing, is not
   // itself treated as a change and cannot loop.
+  function markTouched(key) {
+    touched.current.add(key);
+  }
+
   useEffect(() => {
-    if (savedSettings.current === null) return;               // not loaded yet
+    if (!loaded.current) return;                              // the GET has not landed yet
     const current = JSON.stringify(pickSettings(templates));
     if (current === savedSettings.current) return;
+    if (current === inFlight.current) return;                 // already posting exactly this
     const timer = setTimeout(async () => {
+      inFlight.current = current;
       setSettingsState("saving");
       try {
         const res = await fetch("/api/config/prompts", {
@@ -155,14 +172,25 @@ export default function ConfigPage({ t = {}, showToast }) {
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || `Save failed (${res.status})`);
-        savedSettings.current = current;
+        // Only claim this is what the server holds if it is still the newest body we sent. Two saves
+        // can overlap on a fast drag, and the older one landing last must not define the baseline.
+        if (inFlight.current === current) savedSettings.current = current;
         setSettingsState("saved");
       } catch (e) {
         setSettingsState(e.message || "Could not save");       // left visible: a silent failure is the bug above
+      } finally {
+        if (inFlight.current === current) inFlight.current = null;
       }
     }, SETTLE_MS);
     return () => clearTimeout(timer);
   }, [templates]);
+
+  // "SAVED" that never goes away stops meaning anything; an error stays until the next save.
+  useEffect(() => {
+    if (settingsState !== "saved") return undefined;
+    const t = setTimeout(() => setSettingsState(""), 2500);
+    return () => clearTimeout(t);
+  }, [settingsState]);
 
   async function saveTemplates() {
     setSaving(true); setError("");
@@ -260,7 +288,7 @@ export default function ConfigPage({ t = {}, showToast }) {
             <input
               type="range" min="0" max="1" step="0.1"
               value={templates.temperature ?? 0.7}
-              onChange={e => setTemplates(p => ({ ...p, temperature: parseFloat(e.target.value) }))}
+              onChange={e => { markTouched("temperature"); setTemplates(p => ({ ...p, temperature: parseFloat(e.target.value) })); }}
               style={{ width: "100%", accentColor: "var(--signal-text)" }}
             />
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "var(--signal-text-dim)", marginTop: 4 }}>
@@ -278,7 +306,7 @@ export default function ConfigPage({ t = {}, showToast }) {
             <input
               type="range" min="512" max="16384" step="256"
               value={templates.max_tokens ?? 4096}
-              onChange={e => setTemplates(p => ({ ...p, max_tokens: parseInt(e.target.value) }))}
+              onChange={e => { markTouched("max_tokens"); setTemplates(p => ({ ...p, max_tokens: parseInt(e.target.value) })); }}
               style={{ width: "100%", accentColor: "var(--signal-text)" }}
             />
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "var(--signal-text-dim)", marginTop: 4 }}>
@@ -299,7 +327,7 @@ export default function ConfigPage({ t = {}, showToast }) {
             <input
               type="range" min="1024" max="32768" step="512"
               value={templates.extract_max_tokens ?? 8000}
-              onChange={e => setTemplates(p => ({ ...p, extract_max_tokens: parseInt(e.target.value) }))}
+              onChange={e => { markTouched("extract_max_tokens"); setTemplates(p => ({ ...p, extract_max_tokens: parseInt(e.target.value) })); }}
               style={{ width: "100%", accentColor: "var(--signal-text)" }}
             />
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "var(--signal-text-dim)", marginTop: 4 }}>
@@ -323,7 +351,7 @@ export default function ConfigPage({ t = {}, showToast }) {
             <input
               type="range" min="1" max={MAX_PARALLEL_HARD} step="1"
               value={templates.max_parallel ?? MAX_PARALLEL_HARD}
-              onChange={e => setTemplates(p => ({ ...p, max_parallel: parseInt(e.target.value) }))}
+              onChange={e => { markTouched("max_parallel"); setTemplates(p => ({ ...p, max_parallel: parseInt(e.target.value) })); }}
               style={{ width: "100%", accentColor: "var(--signal-text)" }}
             />
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "var(--signal-text-dim)", marginTop: 4 }}>
@@ -363,7 +391,7 @@ export default function ConfigPage({ t = {}, showToast }) {
             <input
               type="range" min="1" max="12" step="1"
               value={templates.helper_max_steps ?? 6}
-              onChange={e => setTemplates(p => ({ ...p, helper_max_steps: parseInt(e.target.value) }))}
+              onChange={e => { markTouched("helper_max_steps"); setTemplates(p => ({ ...p, helper_max_steps: parseInt(e.target.value) })); }}
               style={{ width: "100%", accentColor: "var(--signal-text)" }}
             />
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "var(--signal-text-dim)", marginTop: 4 }}>
@@ -383,7 +411,7 @@ export default function ConfigPage({ t = {}, showToast }) {
             <input
               type="range" min="15" max="300" step="15"
               value={templates.helper_timeout ?? 180}
-              onChange={e => setTemplates(p => ({ ...p, helper_timeout: parseInt(e.target.value) }))}
+              onChange={e => { markTouched("helper_timeout"); setTemplates(p => ({ ...p, helper_timeout: parseInt(e.target.value) })); }}
               style={{ width: "100%", accentColor: "var(--signal-text)" }}
             />
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "var(--signal-text-dim)", marginTop: 4 }}>
@@ -398,23 +426,24 @@ export default function ConfigPage({ t = {}, showToast }) {
           <div style={{ gridColumn: "1 / -1" }}>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
               <label style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.06em" }}>Reply Length Limit</label>
-              <span style={{ fontSize: 13, fontWeight: 700 }}>{(templates.helper_reply_tokens ?? 4096).toLocaleString()}</span>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>{(templates.helper_reply_tokens ?? 8192).toLocaleString()}</span>
             </div>
             <input
               type="range" min="1024" max="32768" step="512"
-              value={templates.helper_reply_tokens ?? 4096}
-              onChange={e => setTemplates(p => ({ ...p, helper_reply_tokens: parseInt(e.target.value) }))}
+              value={templates.helper_reply_tokens ?? 8192}
+              onChange={e => { markTouched("helper_reply_tokens"); setTemplates(p => ({ ...p, helper_reply_tokens: parseInt(e.target.value) })); }}
               style={{ width: "100%", accentColor: "var(--signal-text)" }}
             />
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "var(--signal-text-dim)", marginTop: 4 }}>
               <span>1024</span><span>32768</span>
             </div>
             <div style={{ fontSize: 10, color: "var(--signal-text-dim)", marginTop: 4 }}>
-              Room for one of her answers - not for a whole card. She builds a card over several
-              rounds, each with its own room, so raising this does not buy detail: it buys space to
-              write the card into the chat instead of saving it, and then nothing is saved at all.
-              Leave it at 4,096 unless a model is cutting off mid-sentence. For a more detailed card,
-              raise Rounds Per Message instead. Max Tokens does not affect her.
+              Room for one of her answers: a short message plus one tool call. A card's worth of
+              fields is around 2,000 tokens on its own, and a wordy model adds thousands more, so an
+              answer that runs out of room stops mid-sentence - and when that happens before she has
+              written the tool call, the card is not saved at all and nothing appears in the changes
+              list. Raise this if answers are being cut off. It will not make a card more detailed:
+              that is Rounds Per Message. Max Tokens does not affect her.
             </div>
           </div>
         </div>

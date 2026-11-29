@@ -81,3 +81,13 @@ def test_scribe_names_the_setting_that_actually_governs_her_room():
     assert "SCRIBE-01" in msg
     assert "Max tokens" not in msg
     assert "8,192" in msg, "the ceiling it hit should be in the message: " + msg
+
+
+def test_the_notice_names_the_setting_that_belongs_to_the_caller():
+    """_extract_json_object runs for every call, so a notice naming SCRIBE-01 would reach a lore crawl."""
+    from generator import _repair_notice
+    assert "SCRIBE-01" in _repair_notice("length", task="helper")
+    assert "Deep Extraction" in _repair_notice("length", task="extract")
+    studio = _repair_notice("length", task="lore")
+    assert "Max Tokens" in studio and "SCRIBE-01" not in studio
+    assert "SCRIBE-01" not in _repair_notice("length")        # unlabelled: the generic dial
