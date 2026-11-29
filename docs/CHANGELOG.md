@@ -9,6 +9,18 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
+- **SCRIBE-01 stopped making cards and described them in the chat instead.** Her room for one reply was
+  raised from the 4,096 that came from CONFIG's Max Tokens to a fixed 8,192, on the reasoning that "an
+  answer here can hold a whole card". That reasoning is inverted. A card is built across rounds - each
+  round its own call with its own room - so no single reply ever needs to hold one, and room to hold a
+  whole card is room to paste it into `say` instead of calling `create_card`. The effect, in real logs:
+  before the change, a card took three to six rounds of a few hundred tokens each, with short replies
+  and entries in the CHANGES panel; after it, one round filled the whole 8,192-token ceiling, produced
+  a 16,000-character reply containing the entire card, called no tool, and the step loop ended with
+  nothing saved. Her ceiling is back to 4,096 and adjustable, and it no longer rises with the studios'
+  Max Tokens - that coupling meant raising Max Tokens for card generation silently re-broke her, with
+  nothing in CONFIG to explain why she had stopped using her tools. Detail comes from Rounds Per
+  Message, which is what the option now says.
 - **CONFIG settings did not save.** Generation Parameters and SCRIBE-01 both hold sliders, and neither
   panel had a save control: the only button that ever wrote them was "Save Templates", two panels
   further down and named after something else. Dragging a slider and leaving the page lost the change,

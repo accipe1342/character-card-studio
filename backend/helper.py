@@ -658,7 +658,16 @@ def _short(obj):
     return s if len(s) <= RESULT_CHARS else s[:RESULT_CHARS] + "...(cut)"
 
 
-MIN_REPLY_TOKENS = 8192      # an answer here can hold a whole card; 4096 cuts one in half
+MIN_REPLY_TOKENS = 4096      # room for ONE reply, not for a whole card - deliberately small.
+                             # This was raised to 8192 on the reasoning that "an answer here can hold a
+                             # whole card; 4096 cuts one in half". That reasoning is inverted: a card is
+                             # built across steps, each step its own call with its own ceiling, so no
+                             # single reply ever needs to hold one. Room to hold a whole card is room to
+                             # paste it into "say" instead of calling create_card - which is what
+                             # happened: at 8192 a flash-tier model answered once with a 16,000-character
+                             # card, emitted no action, and the loop broke after one step with nothing
+                             # saved. At 4096 it cannot, so it falls back into the short-say-plus-action
+                             # shape the step loop depends on. Detail comes from helper_max_steps.
 HELPER_TIMEOUT = 180         # seconds per attempt, and CONFIG can lower it.
                              # 90 was tried first, on the theory that someone watching the console
                              # should not wait three minutes for one attempt. Real measurements said
@@ -682,8 +691,11 @@ def _limits():
             return default
 
     return (_num("helper_max_steps", MAX_STEPS, 1, 12),
-            max(_num("helper_reply_tokens", MIN_REPLY_TOKENS, 1024, 131072),
-                _num("max_tokens", 0, 0, 131072)),          # a larger CONFIG max_tokens still wins
+            # Hers alone. This used to take max(hers, max_tokens) so a larger studio setting "still
+            # won" - which silently re-breaks her: raising Max Tokens for card generation would hand
+            # her room to answer in prose again, with nothing in CONFIG to explain why she stopped
+            # calling her tools.
+            _num("helper_reply_tokens", MIN_REPLY_TOKENS, 1024, 131072),
             _num("helper_timeout", HELPER_TIMEOUT, 15, 600))
 
 

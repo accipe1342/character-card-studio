@@ -114,7 +114,7 @@ export default function ConfigPage({ t = {}, showToast }) {
     extract_max_tokens: 8000,
     max_parallel: MAX_PARALLEL_HARD,
     helper_max_steps: 6,
-    helper_reply_tokens: 8192,
+    helper_reply_tokens: 4096,
     helper_timeout: 180,
   });
   const [envKeys, setEnvKeys] = useState({
@@ -398,11 +398,11 @@ export default function ConfigPage({ t = {}, showToast }) {
           <div style={{ gridColumn: "1 / -1" }}>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
               <label style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.06em" }}>Reply Length Limit</label>
-              <span style={{ fontSize: 13, fontWeight: 700 }}>{(templates.helper_reply_tokens ?? 8192).toLocaleString()}</span>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>{(templates.helper_reply_tokens ?? 4096).toLocaleString()}</span>
             </div>
             <input
               type="range" min="1024" max="32768" step="512"
-              value={templates.helper_reply_tokens ?? 8192}
+              value={templates.helper_reply_tokens ?? 4096}
               onChange={e => setTemplates(p => ({ ...p, helper_reply_tokens: parseInt(e.target.value) }))}
               style={{ width: "100%", accentColor: "var(--signal-text)" }}
             />
@@ -410,8 +410,11 @@ export default function ConfigPage({ t = {}, showToast }) {
               <span>1024</span><span>32768</span>
             </div>
             <div style={{ fontSize: 10, color: "var(--signal-text-dim)", marginTop: 4 }}>
-              Room for one of her answers. An answer can hold a whole card, so cutting this too far
-              leaves cards half-written. Max Tokens above still wins if you set it higher than this.
+              Room for one of her answers - not for a whole card. She builds a card over several
+              rounds, each with its own room, so raising this does not buy detail: it buys space to
+              write the card into the chat instead of saving it, and then nothing is saved at all.
+              Leave it at 4,096 unless a model is cutting off mid-sentence. For a more detailed card,
+              raise Rounds Per Message instead. Max Tokens does not affect her.
             </div>
           </div>
         </div>

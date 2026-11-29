@@ -39,10 +39,22 @@ def test_junk_or_out_of_range_never_escapes_the_bounds(monkeypatch, cfg):
     assert 1 <= steps <= 12 and 1024 <= room <= 131072 and 15 <= timeout <= 600
 
 
-def test_a_larger_max_tokens_in_config_still_wins(monkeypatch):
-    """The old comment promised this: the reply must be able to hold a whole card."""
+def test_a_studio_max_tokens_cannot_raise_her_ceiling(monkeypatch):
+    """It used to take max(hers, max_tokens), so raising Max Tokens for the studios re-broke her.
+
+    Her room is for one reply, and a big reply is what lets her write a card into "say" instead of
+    calling create_card. Nothing in CONFIG would have explained why she stopped using her tools."""
     _cfg(monkeypatch, {"helper_reply_tokens": 2048, "max_tokens": 32768})
-    assert H._limits()[1] == 32768
+    assert H._limits()[1] == 2048
+
+
+def test_her_default_reply_room_is_small_on_purpose(monkeypatch):
+    """4096 is the Nov-18 behaviour. At 8192 a flash model answered once with a 16,000-character card,
+    called no tool, and the step loop broke with nothing saved."""
+    _cfg(monkeypatch, {})
+    assert H._limits()[1] == 4096, "raising this default is what broke card creation"
+    _cfg(monkeypatch, {"max_tokens": 131072})
+    assert H._limits()[1] == 4096, "a studio setting must not drag it back up"
 
 
 # ------------------------------------------------- the retry is announced

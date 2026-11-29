@@ -1431,7 +1431,7 @@ def api_get_prompts():
         "extract_max_tokens": config.get("extract_max_tokens", 8000),
         "max_parallel": config.get("max_parallel", MAX_PARALLEL_HARD),
         "helper_max_steps": config.get("helper_max_steps", 6),
-        "helper_reply_tokens": config.get("helper_reply_tokens", 8192),
+        "helper_reply_tokens": config.get("helper_reply_tokens", 4096),
         "helper_timeout": config.get("helper_timeout", 180),
     })
 
