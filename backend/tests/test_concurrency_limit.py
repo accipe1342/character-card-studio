@@ -149,6 +149,10 @@ def test_the_config_route_round_trips_and_clamps_the_ceiling(client, H, monkeypa
         json.dumps({"use_templates": True, "temperature": 0.7, "max_tokens": 4096, "max_parallel": 6}), encoding="utf-8")
     monkeypatch.setattr(A, "BASE_DIR", tmp_path)
     read = lambda: json.loads((tmp_path / "config" / "settings.json").read_text(encoding="utf-8"))
+    # BASE_DIR only redirects the writer. The GET reads through load_runtime_config, which computes
+    # its own path from generator's location - so without this the assertion below silently tests
+    # the real settings.json and changes answer depending on what is saved on this machine.
+    monkeypatch.setattr(A, "load_runtime_config", read)
 
     assert client.get("/api/config/prompts", headers=H).get_json()["max_parallel"] == 6
     assert client.post("/api/config/prompts", headers=H, json={"max_parallel": 2}).status_code == 200
