@@ -222,7 +222,11 @@ def crawl_worldbook(seed_url: str, max_pages: int = 10, max_depth: int = 1) -> l
 
             if results:                  # not before the first page
                 time.sleep(CRAWL_DELAY)
-            html = fetch_html(url)
+            # Links come from the HTML the scrape already returned - for a wiki, the article body the
+            # API gave us. Fetching the page again doubles the requests, and on Fandom the plain page
+            # sits behind a bot challenge that api.php does not: the scrape succeeds and this 403s,
+            # so the crawl used to find the seed and no links at all.
+            html = source.get("raw_html") or fetch_html(url)
             soup = BeautifulSoup(html, "html.parser")
 
             scored_links: list[tuple[int, str]] = []

@@ -32,6 +32,14 @@ Versioning follows [Semantic Versioning](https://semver.org/).
   written out inline at three call sites and only the extraction one caught a bad value, so
   `"parallel": "x"` raised inside the other two views. All three share one resolver now, so they
   coerce the same way.
+- **A lorebook crawl found the first page and nothing else on some wikis.** The crawler scraped a page
+  and then fetched the same page a second time, as plain HTML, purely to collect its links. On Fandom
+  that second route is behind a Cloudflare managed challenge while `api.php` is not, so the scrape
+  succeeded and the link fetch was refused - the crawl kept the seed, found no links, and spent its
+  retries on a request that was never going to be answered. Links now come from the HTML the scrape
+  already returned, which halves the requests per page and skips the challenged route. Measured on a
+  real wiki behind a challenge: 1 page before, 12 after, with nothing lost. Where a scrape returns no
+  HTML of its own the crawler still fetches the page, so nothing stops finding links.
 - Model usage no longer counts waiting as working. A call's recorded duration starts when it is sent
   rather than when it is queued, so the seconds in CONFIG -> model usage are the provider's time and
   not time spent behind the request limit, and the log stops announcing a send for a call that is
