@@ -26,8 +26,18 @@ Versioning follows [Semantic Versioning](https://semver.org/).
   including `use_templates`, which keeps the shipped prompt templates on. `settings.json` is this
   machine's choices, is gitignored, is not created until something is saved, and is excluded from the
   portable build. Reads merge the two with the machine's choices on top; writes only ever touch the
-  user file. Nothing about an existing install changes: a `settings.json` already there keeps working
-  and keeps winning.
+  user file.
+  **Upgrading from source needs one step, once.** Removing a tracked file that the app writes to is
+  itself the last conflict of this kind: if you have ever saved CONFIG, `git pull` will abort with
+  "local changes would be overwritten". Keep your settings across it:
+  ```
+  copy backend\config\settings.json %TEMP%\ccs-settings.json
+  git checkout -- backend/config/settings.json
+  git pull
+  copy %TEMP%\ccs-settings.json backend\config\settings.json
+  ```
+  If you never changed CONFIG, `git pull` simply removes the file and the shipped defaults take over.
+  Portable users are unaffected - nothing to do.
 - **SCRIBE-01 could end a message having saved nothing, and say nothing about it.** When a reply ran
   out of room before she had written her tool call, the repair step salvaged the prose, the actions
   came back empty, and the round ended looking like a considered answer - with an empty CHANGES panel
