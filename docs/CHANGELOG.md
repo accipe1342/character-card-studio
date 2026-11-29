@@ -38,6 +38,17 @@ Versioning follows [Semantic Versioning](https://semver.org/).
   eight pages were lost this way; any title with a non-Latin character is affected, which on anime and
   game wikis is a great many of them.
 
+- **SCRIBE-01 stopped saying "step 2 of 6" while a request was being retried.** A request that gets
+  no answer within the time limit is tried again, up to three times, and the only sign of it was a
+  line in the backend terminal. From the console one slow round and three timed-out attempts looked
+  identical. The status line now says which attempt it is on and that the last one timed out.
+- **Waiting for SCRIBE-01 is adjustable.** How many rounds she may take for one message, how long a
+  single request may run before it is retried, and how much room one of her answers gets were all
+  fixed in the code: six rounds, three attempts of three minutes each, which is nine minutes to give
+  up on one round and the better part of an hour for one message. All three are in CONFIG now, and a
+  request on her behalf gives up after ninety seconds rather than three minutes, since someone is
+  sitting watching it. Raising Max Tokens still raises her reply room, as it always did.
+
 ### Changed
 - CHARACTER options explain what Story Point does: the moment in the character's story the card
   describes, with age, appearance, relationships and knowledge matched to it and anything later left

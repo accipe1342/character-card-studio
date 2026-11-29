@@ -39,7 +39,7 @@ from generator import _request, list_of, request_text, text_of, tidy_text
 
 bp = Blueprint("helper", __name__)
 
-MAX_STEPS = 6            # model rounds per user message (each round may run several actions)
+MAX_STEPS = 6            # model rounds per user message - the default; CONFIG can lower or raise it
 MAX_ACTIONS = 8          # actions per round
 HISTORY = 16             # earlier messages sent back to the model
 RESULT_CHARS = 6000      # per action result
@@ -659,12 +659,36 @@ def _short(obj):
 
 
 MIN_REPLY_TOKENS = 8192      # an answer here can hold a whole card; 4096 cuts one in half
+HELPER_TIMEOUT = 90          # seconds per attempt. The generator's 180 is for background jobs that
+                             # nobody is watching; this one is answered to someone sitting in front of
+                             # the console, where three minutes of nothing reads as broken. Three
+                             # attempts at 180s is nine minutes to fail a single step.
 
 
-def ask_model(provider, model, system, transcript):
-    # never below MIN_REPLY_TOKENS, but a larger setting in CONFIG still wins
-    room = max(MIN_REPLY_TOKENS, int((G.load_runtime_config() or {}).get("max_tokens") or 0))
+def _limits():
+    """SCRIBE's step limit, reply room and per-attempt timeout, from CONFIG, read per message.
+
+    All three were constants, so a slow model meant a long wait with no way to trim it: six steps,
+    each of which could spend 180s x 3 attempts before giving up."""
+    cfg = G.load_runtime_config() or {}
+
+    def _num(key, default, low, high):
+        try:
+            return max(low, min(int(cfg.get(key, default) or default), high))
+        except (TypeError, ValueError):
+            return default
+
+    return (_num("helper_max_steps", MAX_STEPS, 1, 12),
+            max(_num("helper_reply_tokens", MIN_REPLY_TOKENS, 1024, 131072),
+                _num("max_tokens", 0, 0, 131072)),          # a larger CONFIG max_tokens still wins
+            _num("helper_timeout", HELPER_TIMEOUT, 15, 600))
+
+
+def ask_model(provider, model, system, transcript, room=None, timeout=None, on_retry=None):
+    if room is None:
+        _steps, room, _t = _limits()
     return request_text(provider, model, transcript, system, "say", max_tokens=room,
+                        timeout=timeout, on_retry=on_retry,
                         call=lambda *a, **k: _request(*a, **k))
 
 
@@ -720,12 +744,21 @@ def api_helper_chat():
     spend = {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0, "provider": provider, "model": model}
     _run_set(run_id, message=f"asking {provider}/{model or 'the default model'}", step=1)
     says, steps, log = [], 0, []
+    max_steps, room, timeout = _limits()
+    _run_set(run_id, of=max_steps)
     transcript = "CONVERSATION:\n" + "\n".join(lines)
+
+    def _retry_notice(attempt, of, why, wait):
+        """So the console stops showing a quiet "step 2 of 6" for a call that already timed out twice."""
+        short = "timed out" if "timed out" in why else (why.split(" (")[0] or "failed")
+        _run_set(run_id, message=f"retrying ({attempt} of {of}): the last attempt {short}, waiting {wait}s")
+
     try:
-        while steps < MAX_STEPS:
+        while steps < max_steps:
             steps += 1
             _run_set(run_id, step=steps, message=f"asking {provider}/{model or 'the default model'}")
-            res = ask_model(provider, model, system, transcript)
+            res = ask_model(provider, model, system, transcript,
+                            room=room, timeout=timeout, on_retry=_retry_notice)
             used = G.last_call_usage()          # what that one call cost
             if used:
                 spend["prompt_tokens"] += used.get("prompt_tokens", 0)
@@ -749,7 +782,8 @@ def api_helper_chat():
                            f"\nRESULTS (step {steps}):\n" + "\n".join(_short(r) for r in results)
                            + "\nContinue: more actions, or a final message with an empty actions list.")
         else:
-            says.append("Report: step limit reached. Tell me to continue if there is more to do.")
+            says.append(f"Report: step limit reached ({max_steps}). Tell me to continue if there is more to do, "
+                    f"or raise it in CONFIG.")
     except Exception as e:
         err = f"The model call failed: {str(e)[:300]}"
         if not says and not ctx["changes"]:

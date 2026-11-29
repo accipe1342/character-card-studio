@@ -1430,6 +1430,9 @@ def api_get_prompts():
         "max_tokens": config.get("max_tokens", 4096),
         "extract_max_tokens": config.get("extract_max_tokens", 8000),
         "max_parallel": config.get("max_parallel", MAX_PARALLEL_HARD),
+        "helper_max_steps": config.get("helper_max_steps", 6),
+        "helper_reply_tokens": config.get("helper_reply_tokens", 8192),
+        "helper_timeout": config.get("helper_timeout", 90),
     })
 
 
@@ -1470,6 +1473,12 @@ def api_save_prompts():
                 settings["extract_max_tokens"] = max(1024, min(int(data["extract_max_tokens"]), 32768))
             if "max_parallel" in data:
                 settings["max_parallel"] = max(1, min(int(data["max_parallel"]), MAX_PARALLEL_HARD))
+            if "helper_max_steps" in data:
+                settings["helper_max_steps"] = max(1, min(int(data["helper_max_steps"]), 12))
+            if "helper_reply_tokens" in data:
+                settings["helper_reply_tokens"] = max(1024, min(int(data["helper_reply_tokens"]), 131072))
+            if "helper_timeout" in data:
+                settings["helper_timeout"] = max(15, min(int(data["helper_timeout"]), 600))
         except (TypeError, ValueError):
             return jsonify({"error": "Temperature, token limits and the request limit must be numbers."}), 400
         settings_path.write_text(json.dumps(settings, ensure_ascii=False, indent=2), encoding="utf-8")

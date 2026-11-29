@@ -451,12 +451,12 @@ REPLY_KEYS = ("reply", "response", "answer", "text", "content", "message", "outp
 
 
 def request_text(provider: str, model: str, prompt: str, system: Optional[str], key: str,
-                 max_tokens: Optional[int] = None, call=None) -> Dict[str, Any]:
+                 max_tokens: Optional[int] = None, call=None, **kw) -> Dict[str, Any]:
     """_request for calls whose answer is mainly ONE piece of text under `key` (a greeting, a rewrite, a reply).
     Copes with models that ignore the JSON instruction: plain prose comes back as {key: prose, "plain": True},
     and the text under a different key ("response", "content", ...) is moved to `key`."""
     try:
-        res = (call or _request)(provider, model, prompt, system=system, max_tokens=max_tokens)
+        res = (call or _request)(provider, model, prompt, system=system, max_tokens=max_tokens, **kw)
     except NotJSONError as e:                   # the model answered in prose: that prose is the answer
         raw = _strip_code_fences(e.raw).strip()
         try:
@@ -687,6 +687,8 @@ def _request(
     prompt: str,
     system: Optional[str] = None,
     max_tokens: Optional[int] = None,
+    timeout: Optional[int] = None,
+    on_retry=None,
 ) -> Dict[str, Any]:
     """
     Send a request to the provider. Accepts either:
@@ -720,6 +722,14 @@ def _request(
             if retry_after is not None:
                 wait = max(wait, min(retry_after, 60))
             _log_warn(f"attempt {attempt}/{_RETRY_MAX_ATTEMPTS} - waiting {wait}s")
+            # Without this the only sign of a retry is the backend terminal: anything watching a
+            # progress line sees one step sitting there, and a call that timed out twice looks
+            # exactly like a model thinking hard.
+            if on_retry:
+                try:
+                    on_retry(attempt, _RETRY_MAX_ATTEMPTS, str(last_exception)[:160], wait)
+                except Exception:
+                    pass
             time.sleep(wait)
             retry_after = None
 
@@ -730,7 +740,8 @@ def _request(
             with _request_slot():
                 _log_dim(f"  -> sending (attempt {attempt})")
                 t0 = time.time()
-                response = requests.post(url, headers=headers, json=payload, timeout=TIMEOUT_SECONDS)
+                response = requests.post(url, headers=headers, json=payload,
+                                         timeout=timeout or TIMEOUT_SECONDS)
             _log_dim(f"  <- {response.status_code}")
 
             if response.status_code in _RETRYABLE_STATUS_CODES:
@@ -779,7 +790,7 @@ def _request(
 
         except Timeout:
             msg = (
-                f"{provider} request timed out on attempt {attempt}. "
+                f"{provider} request timed out after {timeout or TIMEOUT_SECONDS}s on attempt {attempt}. "
                 "Try a faster model, or a smaller prompt."
             )
             _log_warn(msg)

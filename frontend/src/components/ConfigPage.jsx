@@ -87,6 +87,9 @@ export default function ConfigPage({ t = {}, showToast }) {
     max_tokens: 4096,
     extract_max_tokens: 8000,
     max_parallel: MAX_PARALLEL_HARD,
+    helper_max_steps: 6,
+    helper_reply_tokens: 8192,
+    helper_timeout: 90,
   });
   const [envKeys, setEnvKeys] = useState({
     NANOGPT_API_KEY: "",
@@ -273,6 +276,79 @@ export default function ConfigPage({ t = {}, showToast }) {
               per job: run an extraction and a Chapter Sweep together and the total still stops here. A call
               over the limit waits its turn rather than failing, so jobs take longer at a low setting instead
               of breaking. Text Studio's "Chunks at once" slider stops here too.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ── SCRIBE-01 ────────────────────────────────────── */}
+      <section className="signal-panel signal-screen-panel" style={{
+        border: "1px solid var(--signal-border)", background: "var(--signal-bg-panel)", padding: 20, marginBottom: 20,
+      }}>
+        <h2 className="signal-heading" style={{ margin: "0 0 4px", fontSize: 15 }}>SCRIBE-01</h2>
+        <div style={{ fontSize: 10, color: "var(--signal-text-dim)", marginBottom: 16 }}>
+          One message to SCRIBE-01 can take several rounds with the model, one after another. On a slow
+          model that adds up, so these are the dials for trading thoroughness against waiting.
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+              <label style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.06em" }}>Rounds Per Message</label>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>{templates.helper_max_steps ?? 6}</span>
+            </div>
+            <input
+              type="range" min="1" max="12" step="1"
+              value={templates.helper_max_steps ?? 6}
+              onChange={e => setTemplates(p => ({ ...p, helper_max_steps: parseInt(e.target.value) }))}
+              style={{ width: "100%", accentColor: "var(--signal-text)" }}
+            />
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "var(--signal-text-dim)", marginTop: 4 }}>
+              <span>1 — one round</span><span>12 — keep going</span>
+            </div>
+            <div style={{ fontSize: 10, color: "var(--signal-text-dim)", marginTop: 4 }}>
+              How many times she may go back to the model for a single message. She stops early when the
+              work is done; this is the ceiling. Lower it if she takes too long before answering.
+            </div>
+          </div>
+
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+              <label style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.06em" }}>Seconds Per Attempt</label>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>{templates.helper_timeout ?? 90}</span>
+            </div>
+            <input
+              type="range" min="15" max="300" step="15"
+              value={templates.helper_timeout ?? 90}
+              onChange={e => setTemplates(p => ({ ...p, helper_timeout: parseInt(e.target.value) }))}
+              style={{ width: "100%", accentColor: "var(--signal-text)" }}
+            />
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "var(--signal-text-dim)", marginTop: 4 }}>
+              <span>15s</span><span>300s</span>
+            </div>
+            <div style={{ fontSize: 10, color: "var(--signal-text-dim)", marginTop: 4 }}>
+              How long one request to the model may take before it is given up on and tried again. A
+              request is tried three times, so this is roughly a third of the longest a round can take.
+            </div>
+          </div>
+
+          <div style={{ gridColumn: "1 / -1" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+              <label style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.06em" }}>Reply Length Limit</label>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>{(templates.helper_reply_tokens ?? 8192).toLocaleString()}</span>
+            </div>
+            <input
+              type="range" min="1024" max="32768" step="512"
+              value={templates.helper_reply_tokens ?? 8192}
+              onChange={e => setTemplates(p => ({ ...p, helper_reply_tokens: parseInt(e.target.value) }))}
+              style={{ width: "100%", accentColor: "var(--signal-text)" }}
+            />
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "var(--signal-text-dim)", marginTop: 4 }}>
+              <span>1024</span><span>32768</span>
+            </div>
+            <div style={{ fontSize: 10, color: "var(--signal-text-dim)", marginTop: 4 }}>
+              Room for one of her answers. An answer can hold a whole card, so cutting this too far
+              leaves cards half-written. Max Tokens above still wins if you set it higher than this.
             </div>
           </div>
         </div>
