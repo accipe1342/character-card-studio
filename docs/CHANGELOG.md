@@ -9,6 +9,20 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
+- **A lorebook crawl followed trophy lists instead of the lore.** Link scoring matched its terms
+  anywhere inside a title rather than as words, so "Devil May Cry 2 HD A*war*ds" collected the bonus
+  meant for wars and factions, "Cache Lo*cation*s" the one meant for places, and "*Power* Rangers" the
+  one meant for powers. In a real crawl all fifteen queue slots went to orb-cache guides, award lists
+  and crossover games while Vergil, Sparda, Mundus, Temen-ni-gru and Mallet Island sat unqueued. Terms
+  are matched as whole words now, against the page title rather than the whole address, and release
+  titles, walkthroughs, transcripts, soundtracks, trading cards, demos and merchandise are scored
+  down the way galleries and quote pages already were. `Category:` and the other wiki namespaces are
+  skipped, and `?action=edit` links are no longer followed as articles.
+- **Scraping a redirect gave you an empty page.** The wiki API was not asked to follow redirects, so a
+  URL like Resident Evil's "Leon S. Kennedy" came back as the redirect stub - about a thousand
+  characters holding one link - instead of the article it points at. A card generated from such a URL
+  was built from almost nothing, and a lorebook crawl spent its whole depth allowance stepping to the
+  real page and stopped there with two entries. The TEXT studio's wiki import already asked for this.
 - **A wiki page with an accent or an apostrophe in its title failed to scrape.** A Fandom URL carries
   its title percent-encoded, and the scraper passed that straight to `api.php` - so
   `.../wiki/Street_Fighter_II:_Yomigaeru_Fujiwara-ky%C5%8D` asked for a page whose name still contained

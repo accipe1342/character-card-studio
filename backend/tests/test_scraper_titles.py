@@ -57,3 +57,12 @@ def test_the_page_url_it_reports_back_is_still_a_real_url(monkeypatch):
     out = scraper.scrape_url("https://streetfighter.fandom.com/wiki/Street_Fighter_Alpha:_Warriors%27_Dreams")
     assert out["url"].startswith("https://streetfighter.fandom.com/wiki/")
     assert " " not in out["url"]
+
+
+def test_a_redirect_title_is_followed_to_the_real_article(monkeypatch):
+    """Resident Evil's "Leon S. Kennedy" is a redirect. Without asking the API to follow it, the
+    scrape returned the stub - about a thousand characters holding one link - so a card made from
+    that URL was built from nothing and a crawl burned its depth stepping to the real page."""
+    seen = _capture(monkeypatch)
+    scraper.scrape_url("https://residentevil.fandom.com/wiki/Leon_S._Kennedy")
+    assert str(seen["params"].get("redirects")) in ("1", "True"), seen["params"]

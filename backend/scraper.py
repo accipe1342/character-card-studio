@@ -763,6 +763,11 @@ def fetch_via_mediawiki_api(wiki_base: str, page_name: str, session: Optional[re
         "prop": "text",
         "format": "json",
         "formatversion": 2,
+        # Follow a redirect to the page it points at. Without this, scraping a redirect title returns
+        # the stub itself: Resident Evil's "Leon S. Kennedy" came back as 1,047 characters holding a
+        # single link, so a card built from it had nothing to work with and a crawl spent its whole
+        # depth budget stepping to the real article. text_module's wiki import already asked for this.
+        "redirects": 1,
     }
     response = _get(sess, f"{wiki_base.rstrip('/')}/api.php", params=params, api=True)
     data = response.json()

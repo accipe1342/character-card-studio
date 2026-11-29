@@ -46,6 +46,7 @@ HOW TO EXTEND
 from collections import deque
 from urllib.parse import urljoin, urlparse, urldefrag, unquote
 
+import re
 import time
 
 import requests
@@ -63,6 +64,11 @@ BLOCKED_PATH_PARTS = [
     "/wiki/Template_talk:",
     "/wiki/User_blog:",
     "/wiki/Forum:",
+    "/wiki/Category:",
+    "/wiki/Portal:",
+    "/wiki/Module:",
+    "/wiki/MediaWiki:",
+    "/wiki/Blog:",
 ]
 
 LOW_VALUE_TERMS = [
@@ -76,10 +82,43 @@ LOW_VALUE_TERMS = [
     "move",
     "moves",
     "gameplay",
-    "weapon_skin",
+    "weapon skin",
     "costume",
-    "alternate_costume",
+    "alternate costume",
     "trivia",
+    # Terms are matched against the readable title, so they are spaced, not underscored.
+    # Out-of-universe pages, all seen ranking above real lore in real crawls. A lorebook wants the
+    # world, not the product: release titles, guides, trophy lists and merchandise.
+    "award",
+    "awards",
+    "achievement",
+    "achievements",
+    "trophy",
+    "walkthrough",
+    "transcript",
+    "cutscene",
+    "cutscenes",
+    "soundtrack",
+    "album",
+    "drama cd",
+    "trading card",
+    "trading cards",
+    "cheat",
+    "demo",
+    "trial",
+    "pachislot",
+    "marketing",
+    "dlc",
+    "key items",
+    "cache",
+    "fragment",
+    "difficulty",
+    "novel",
+    "manga",
+    "comics",
+    "walkthrough",
+    "stub",
+    "disambiguation",
 ]
 
 HIGH_VALUE_TERMS = [
@@ -113,6 +152,7 @@ def same_domain(a: str, b: str) -> bool:
 
 def normalize_url(url: str) -> str:
     clean, _frag = urldefrag(url)
+    clean = clean.split("?", 1)[0]       # /wiki/Dante?action=edit is the edit form, not an article
     return clean.rstrip("/")
 
 
@@ -152,23 +192,38 @@ def extract_internal_links(url: str, html: str) -> list[str]:
     return links
 
 
+def _page_title(url: str) -> str:
+    """The article title a URL points at, readable. Scoring looks at this and not the whole URL:
+    the host name is not part of the title, and matching inside it produces nonsense."""
+    tail = unquote(url).split("/wiki/")[-1]
+    return tail.replace("_", " ").strip().lower()
+
+
+def _mentions(title: str, terms) -> bool:
+    """Whole words only.
+
+    Substring matching is what made "Devil May Cry 2 HD Awards" score as highly as a faction page:
+    "war" is inside "Awards". "Cache Locations" matched "location", "Power Rangers" matched "power".
+    In six real crawls this put orb-cache guides and trophy lists above Vergil, Sparda and Mundus."""
+    return any(re.search(rf"\b{re.escape(term)}\b", title) for term in terms)
+
+
 def score_link(url: str, anchor_text: str = "") -> int:
     score = 0
-    lowered = unquote(url).lower()
+    title = _page_title(url)
     anchor = anchor_text.strip().lower()
 
-    if "/wiki/" in lowered:
+    if "/wiki/" in url.lower():
         score += 1
 
-    if any(term in lowered for term in HIGH_VALUE_TERMS):
+    if _mentions(title, HIGH_VALUE_TERMS):
         score += 4
 
-    if any(term in lowered for term in LOW_VALUE_TERMS):
+    if _mentions(title, LOW_VALUE_TERMS) or _mentions(anchor, LOW_VALUE_TERMS):
         score -= 4
 
     # Slight preference for cleaner article URLs
-    path_tail = lowered.split("/wiki/")[-1]
-    if path_tail and ":" not in path_tail:
+    if title and ":" not in title:
         score += 1
 
     # Prefer links with readable anchor text
