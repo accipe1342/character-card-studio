@@ -89,7 +89,7 @@ export default function ConfigPage({ t = {}, showToast }) {
     max_parallel: MAX_PARALLEL_HARD,
     helper_max_steps: 6,
     helper_reply_tokens: 8192,
-    helper_timeout: 90,
+    helper_timeout: 180,
   });
   const [envKeys, setEnvKeys] = useState({
     NANOGPT_API_KEY: "",
@@ -315,11 +315,11 @@ export default function ConfigPage({ t = {}, showToast }) {
           <div>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
               <label style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.06em" }}>Seconds Per Attempt</label>
-              <span style={{ fontSize: 13, fontWeight: 700 }}>{templates.helper_timeout ?? 90}</span>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>{templates.helper_timeout ?? 180}</span>
             </div>
             <input
               type="range" min="15" max="300" step="15"
-              value={templates.helper_timeout ?? 90}
+              value={templates.helper_timeout ?? 180}
               onChange={e => setTemplates(p => ({ ...p, helper_timeout: parseInt(e.target.value) }))}
               style={{ width: "100%", accentColor: "var(--signal-text)" }}
             />

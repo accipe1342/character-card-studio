@@ -659,10 +659,13 @@ def _short(obj):
 
 
 MIN_REPLY_TOKENS = 8192      # an answer here can hold a whole card; 4096 cuts one in half
-HELPER_TIMEOUT = 90          # seconds per attempt. The generator's 180 is for background jobs that
-                             # nobody is watching; this one is answered to someone sitting in front of
-                             # the console, where three minutes of nothing reads as broken. Three
-                             # attempts at 180s is nine minutes to fail a single step.
+HELPER_TIMEOUT = 180         # seconds per attempt, and CONFIG can lower it.
+                             # 90 was tried first, on the theory that someone watching the console
+                             # should not wait three minutes for one attempt. Real measurements said
+                             # otherwise: a round that fills the whole reply ceiling took 71s at
+                             # 8,192 tokens, so a larger ceiling passes 90s easily and a shorter limit
+                             # turns a working call into a timeout, a retry, and another timeout.
+                             # Fail-fast belongs to requests that hang, not to ones that are working.
 
 
 def _limits():

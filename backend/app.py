@@ -1432,7 +1432,7 @@ def api_get_prompts():
         "max_parallel": config.get("max_parallel", MAX_PARALLEL_HARD),
         "helper_max_steps": config.get("helper_max_steps", 6),
         "helper_reply_tokens": config.get("helper_reply_tokens", 8192),
-        "helper_timeout": config.get("helper_timeout", 90),
+        "helper_timeout": config.get("helper_timeout", 180),
     })
 
 

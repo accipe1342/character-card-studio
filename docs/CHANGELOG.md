@@ -46,8 +46,9 @@ Versioning follows [Semantic Versioning](https://semver.org/).
   single request may run before it is retried, and how much room one of her answers gets were all
   fixed in the code: six rounds, three attempts of three minutes each, which is nine minutes to give
   up on one round and the better part of an hour for one message. All three are in CONFIG now, and a
-  request on her behalf gives up after ninety seconds rather than three minutes, since someone is
-  sitting watching it. Raising Max Tokens still raises her reply room, as it always did.
+  request is given three minutes as before - a shorter limit was tried and measurement rejected it,
+  since a round that fills the reply ceiling already takes over a minute and failing it early just
+  buys two more attempts at the same thing. Raising Max Tokens still raises her reply room.
 
 ### Changed
 - CHARACTER options explain what Story Point does: the moment in the character's story the card
