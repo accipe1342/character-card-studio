@@ -56,7 +56,7 @@ HOW TO EXTEND
 import re
 import time
 from typing import Any, Dict, List, Optional, Tuple
-from urllib.parse import quote, urlparse
+from urllib.parse import quote, unquote, urlparse
 
 import requests
 from bs4 import BeautifulSoup, NavigableString, Tag
@@ -818,7 +818,11 @@ def scrape_url(url: str, session: Optional[requests.Session] = None) -> Dict[str
     )
     if fandom_match:
         wiki_base = fandom_match.group(1)
-        page_name = fandom_match.group(2).replace("_", " ")
+        # The URL carries the title percent-encoded; the API wants the real one. Without this a page
+        # like .../Fujiwara-ky%C5%8D asks api.php for a title containing "%C5%8D", which does not
+        # exist, so the answer has no "parse" key and we fall back to fetching the plain page -
+        # which Fandom refuses with a 403. text_module.wiki_api_candidates already decodes this way.
+        page_name = unquote(fandom_match.group(2)).replace("_", " ")
         try:
             return scrape_fandom_page(wiki_base, page_name, session=session)
         except WikiBlocked:

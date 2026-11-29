@@ -8,6 +8,16 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- **A wiki page with an accent or an apostrophe in its title failed to scrape.** A Fandom URL carries
+  its title percent-encoded, and the scraper passed that straight to `api.php` - so
+  `.../wiki/Street_Fighter_II:_Yomigaeru_Fujiwara-ky%C5%8D` asked for a page whose name still contained
+  `%C5%8D`. No such page exists, the answer came back without the part the scraper reads, and it fell
+  back to fetching the plain page, which Fandom refuses with a 403. The title is decoded before the
+  call now, the way the TEXT studio's wiki import already did it. Seen on a real crawl, where two of
+  eight pages were lost this way; any title with a non-Latin character is affected, which on anime and
+  game wikis is a great many of them.
+
 ## [2.9.4] - 2026-11-28
 
 ### Fixed
