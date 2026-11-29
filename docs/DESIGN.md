@@ -5,7 +5,8 @@ and almost no color. This document is self-contained: copy it into any project a
 stylesheet in section 14 implements everything described here; section 15 has React versions of the components that need behavior.
 
 Reference implementation: Character Card Studio (`frontend/src/signal-ui.css`, `StudioHeader.jsx`,
-`HelperPanel.jsx`, `shared/SignalMenu.jsx`).
+`HelperPanel.jsx`, `shared/SignalMenu.jsx`). Token names here match that stylesheet exactly; where the
+two ever disagree, the stylesheet is the one that ships and wins.
 
 ---
 
@@ -96,22 +97,21 @@ All colors are CSS custom properties. Components only ever reference tokens.
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--sui-bg` | `#d1cdb7` | `#1a1814` | Page ground |
-| `--sui-panel` | `#dad6c3` | `#201e1a` | Panels, menus, dialogs |
-| `--sui-field` | `#e4e0cf` | `#272420` | Inputs, textareas, selects |
-| `--sui-btn` | `#c4bea8` | `#2e2b26` | Resting buttons, tabs, chips |
-| `--sui-mid` | `#c9c3ad` | `#2a2720` | Secondary fills (picture wells, track of a progress bar) |
-| `--sui-ink` | `#4e4b42` | `#c8c0a8` | Body text, icons, hairlines, staff lines |
-| `--sui-ink-dim` | `#58544a` | `#a0967f` | Secondary text, hints, labels, footer |
-| `--sui-sel-bg` | `#4e4b42` | `#c8c0a8` | Selected / primary / hovered block |
-| `--sui-sel-ink` | `#dad6c3` | `#1a1814` | Text on a selected block |
-| `--sui-hover` | `#58544a` | `#3a3630` | Button hover fill |
-| `--sui-line` | `#6e695b` | `#4a4540` | Input borders, dividers (non-text) |
-| `--sui-accent` | `#863a29` | `#d98a6e` | Danger, errors, secrets, "undone". The only hue |
-| `--sui-warn` | `#66501e` | `#c9a65a` | "Look at this" (soft warnings). Use sparingly |
-| `--sui-ok` | `#4a8a4a` | `#7fb07f` | Only for the brief "saved" flash. Never for text |
-| `--sui-shadow` | `rgba(78,75,66,.25)` | `rgba(0,0,0,.45)` | Offset shadows |
-| `--sui-grid` | `rgba(78,75,66,.06)` | `rgba(200,192,168,.04)` | Background grid lines |
+| `--signal-bg` | `#d1cdb7` | `#1a1814` | Page ground |
+| `--signal-bg-panel` | `#dad6c3` | `#201e1a` | Panels, menus, dialogs |
+| `--signal-bg-field` | `#e4e0cf` | `#272420` | Inputs, textareas, selects |
+| `--signal-bg-btn` | `#c4bea8` | `#2e2b26` | Resting buttons, tabs, chips |
+| `--signal-bg-mid` | `#c9c3ad` | `#2a2720` | Secondary fills (picture wells, track of a progress bar) |
+| `--signal-text` | `#4e4b42` | `#c8c0a8` | Body text, icons, hairlines, staff lines |
+| `--signal-text-dim` | `#58544a` | `#a0967f` | Secondary text, hints, labels, footer |
+| `--signal-btn-active-bg` | `#4e4b42` | `#c8c0a8` | Selected / primary / hovered block |
+| `--signal-btn-active-text` | `#dad6c3` | `#1a1814` | Text on a selected block |
+| `--signal-btn-hover` | `#58544a` | `#3a3630` | Button hover fill |
+| `--signal-border` | `#6e695b` | `#4a4540` | Input borders, dividers (non-text) |
+| `--signal-accent` | `#863a29` | `#d98a6e` | Danger, errors, secrets, "undone". The only hue |
+| `--signal-warn` | `#66501e` | `#c9a65a` | "Look at this" (soft warnings). Use sparingly |
+| `--signal-shadow` | `rgba(78,75,66,.25)` | `rgba(0,0,0,.45)` | Offset shadows |
+| `--signal-grid` | `rgba(78,75,66,.06)` | `rgba(200,192,168,.04)` | Background grid lines |
 | Console bg | `#3e3b33` | `#3e3b33` | The system-log console is dark in both themes |
 | Console ink | `#dad6c3` | `#dad6c3` | Text in the console |
 | Console dim | `rgba(218,214,195,.72)` | same | Speaker prefixes, meta text in the console |
@@ -119,12 +119,12 @@ All colors are CSS custom properties. Components only ever reference tokens.
 
 ### 3.2 Rules
 
-- **Hierarchy by darkness and weight.** Primary text `--sui-ink`, secondary `--sui-ink-dim`, emphasis by weight 500,
+- **Hierarchy by darkness and weight.** Primary text `--signal-text`, secondary `--signal-text-dim`, emphasis by weight 500,
   selection by inversion. Do not introduce blue links, green buttons or colored icons.
 - **The accent is a signal, not a theme.** Use it for: delete and destructive actions, error lines (`⊗ …`), the
   "undone" state, secret or restricted items, a failing score. Never as a large fill, never on more than a few
   elements per screen.
-- **Warnings** (`--sui-warn`) are for "you may want to check this" (a long field, a weak keyword). If it can break
+- **Warnings** (`--signal-warn`) are for "you may want to check this" (a long field, a weak keyword). If it can break
   something, it is the accent instead.
 - **Success is quiet.** Show `✓ saved` in dim ink; a 0.8 s green ring on the saved field is the only use of green.
 - **Translucency only on the console and menus' shadow.** Everything else is opaque.
@@ -132,7 +132,7 @@ All colors are CSS custom properties. Components only ever reference tokens.
 
 ### 3.3 Background texture
 
-- Grid: two 1 px linear gradients in `--sui-grid`, 32 px cell.
+- Grid: two 1 px linear gradients in `--signal-grid`, 32 px cell.
 - Screen edge (the "convex monitor"): a fixed overlay with
   `radial-gradient(ellipse at center, transparent 55%, rgba(60,56,46,.16) 100%)` plus
   `box-shadow: inset 0 0 160px rgba(60,56,46,.22)`, `pointer-events: none`. In dark mode use black at 35%.
@@ -223,17 +223,17 @@ Base unit 4 px. Use only: **4, 6, 8, 10, 12, 16, 18, 24, 32, 40**.
 | Level | What | Shadow |
 |---|---|---|
 | 0 | Page ground | none (grid + edge vignette) |
-| 1 | Buttons, tabs, chips | `3px 3px 0 var(--sui-shadow)` |
-| 1+ | Hovered button | `4px 4px 0 var(--sui-shadow)` |
-| 2 | Panels | `4px 4px 0 var(--sui-shadow)` |
-| 3 | Menus | `4px 4px 0 var(--sui-shadow), 0 8px 24px rgba(0,0,0,.18)` |
+| 1 | Buttons, tabs, chips | `3px 3px 0 var(--signal-shadow)` |
+| 1+ | Hovered button | `4px 4px 0 var(--signal-shadow)` |
+| 2 | Panels | `4px 4px 0 var(--signal-shadow)` |
+| 3 | Menus | `4px 4px 0 var(--signal-shadow), 0 8px 24px rgba(0,0,0,.18)` |
 | 4 | Console, floating window | `5px 5px 0 rgba(78,75,66,.3), 0 10px 30px rgba(0,0,0,.25)` |
 | 5 | Dialogs | backdrop `rgba(0,0,0,.45)` + level-4 shadow |
 
 - `border-radius: 0` everywhere.
 - Buttons have **no border** (transparent 1 px border to keep sizes stable).
-- Panels have a 1 px hairline in `--sui-line` plus the offset shadow. A 1 px top line draws in when a panel appears.
-- Inputs use a 1 px `--sui-line` border (or an inset 1 px box-shadow) on `--sui-field`.
+- Panels have a 1 px hairline in `--signal-border` plus the offset shadow. A 1 px top line draws in when a panel appears.
+- Inputs use a 1 px `--signal-border` border (or an inset 1 px box-shadow) on `--signal-bg-field`.
 - Disabled things lose their shadow and drop to 55% opacity.
 
 ---
@@ -280,10 +280,10 @@ Every component below is implemented in the stylesheet (section 14). Class names
 
 | State | Look |
 |---|---|
-| Resting | `--sui-btn` fill, ink text, 3 px offset shadow |
-| Hover | `--sui-hover` fill, beige text, 4 px shadow, a 1 px line sweeps under the label (0.4 s) |
+| Resting | `--signal-bg-btn` fill, ink text, 3 px offset shadow |
+| Hover | `--signal-btn-hover` fill, beige text, 4 px shadow, a 1 px line sweeps under the label (0.4 s) |
 | Pressed | `transform: scale(.97)` |
-| Primary / selected (`.is-primary`, `.is-active`) | inverted: `--sui-sel-bg` fill, `--sui-sel-ink` text |
+| Primary / selected (`.is-primary`, `.is-active`) | inverted: `--signal-btn-active-bg` fill, `--signal-btn-active-text` text |
 | Danger (`.is-danger`) | resting look, accent text; on hover accent fill with beige text |
 | Disabled | 55% opacity, no shadow, no hover |
 | Focus (keyboard) | 2 px ink outline, 2 px offset |
@@ -294,7 +294,7 @@ At most **one primary** per toolbar. Menus open with a trailing ` ▾`.
 ### 8.4 Menu (`.sui-menu`)
 
 - Trigger: a `.sui-btn` with ` ▾`; it shows as selected while open. `aria-haspopup="menu"`, `aria-expanded`.
-- Popup: `--sui-panel`, 4 px padding top/bottom, min-width 240 px, level-3 shadow, 6 px below the trigger,
+- Popup: `--signal-bg-panel`, 4 px padding top/bottom, min-width 240 px, level-3 shadow, 6 px below the trigger,
   aligned left (or right for menus at the right end of a toolbar).
 - Items: full-width buttons, 9 × 14 px padding, 13 px / 400, a 6 px square marker at 50% before the label.
   Hover / keyboard focus: inverted. Disabled: 50% opacity.
@@ -307,8 +307,8 @@ At most **one primary** per toolbar. Menus open with a trailing ` ▾`.
 
 ### 8.5 Panel (`.sui-panel` + `.sui-strip`)
 
-- `--sui-panel` fill, 1 px hairline, level-2 shadow, 12–16 px padding.
-- First child is the **strip**: a full-width dark bar (`--sui-sel-bg` / `--sui-sel-ink`), 7 × 12 px padding,
+- `--signal-bg-panel` fill, 1 px hairline, level-2 shadow, 12–16 px padding.
+- First child is the **strip**: a full-width dark bar (`--signal-btn-active-bg` / `--signal-btn-active-text`), 7 × 12 px padding,
   12 px / 500 / 0.22em caps, a 7 px square marker before the text. Optional right-aligned status in the strip
   ("✓ SAVED").
 - Empty state: one centered dim sentence that says what to do next ("Load a text on the left, or pick a saved one").
@@ -324,7 +324,7 @@ At most **one primary** per toolbar. Menus open with a trailing ` ▾`.
 
 ### 8.7 Inputs (`.sui-field`)
 
-- `--sui-field` fill, 1 px `--sui-line` border, no radius, 10–12 px padding, ink text, dim placeholder.
+- `--signal-bg-field` fill, 1 px `--signal-border` border, no radius, 10–12 px padding, ink text, dim placeholder.
 - Label above in field-label style (11 px caps, dim). Optional "(optional)" in lowercase.
 - Focus: 2 px ink outline at offset 0 (or a 2 px inset bar on the left for large text areas).
 - Text areas resize vertically only. Long text 14 px / 1.7.
@@ -401,6 +401,35 @@ Bottom center, 24 px up (above the console bar), inverted block, 13 px / 700 / 0
 Right side of a toolbar or a strip, 12 px caps dim: `✓ SAVED`, `● EDITING (AUTOSAVES)`, `9 ENTRIES · ~640 TOK`.
 Errors inline: `⊗ message` in accent.
 
+### 8.17 Select menu (`.sui-menu` via a select wrapper)
+
+- A labelled button showing the current value plus `▾`, opening the same `.sui-menu` frame as a toolbar
+  menu. Items are real buttons with `role="menuitem"`, so keyboard and tests reach them identically.
+- The selected item carries a trailing `✓`. Type-ahead jumps to the first item starting with that key.
+- Past roughly a dozen items, add a filter field pinned to the top of the menu.
+- Never a native `<select>`. The platform widget cannot be styled to this system and breaks the
+  square-cornered, inverted-selection language everywhere it appears.
+
+### 8.18 Model chip (`.sui-chip-btn` + `.sui-chip-pop`)
+
+- A compact toolbar chip reading `PROVIDER · MODEL`, truncating with an ellipsis rather than wrapping.
+- Opens a small panel holding the provider and model pickers together, so neither needs a row of its own.
+- The panel is `role="dialog"`, not a menu, and holds no `role="menuitem"` children. Anything that walks
+  menus looking for items — a test, a keyboard handler — must not assume this one has any.
+- **It borrows `.sui-menu` for its frame but positions itself with percentage offsets, so it declares
+  `position: absolute` for itself.** See the note at section 14's menu rule for why that matters.
+
+### 8.19 First-run panel (`.sui-setup`)
+
+- Shown only when nothing is configured yet: no key, no reachable local server. A returning install
+  never sees it, and "skip for now" dismisses it.
+- States what is missing and offers the shortest route out of it — pick a provider, paste a key or give
+  a local address, press CONNECT — rather than letting the first real action fail with a model error.
+- Confirms before it leaves: a scan bar runs while the check happens, the panel then reads CONNECTED
+  with whatever answered, and collapses away.
+- It collapses by animating `max-height` with `overflow: hidden`, which **crops any absolutely
+  positioned child**. Menus inside it must escape the panel — see section 14.
+
 ---
 
 ## 9. Motion
@@ -409,9 +438,9 @@ Errors inline: `⊗ message` in accent.
 
 | Token | Value | Use |
 |---|---|---|
-| `--sui-spring` | `cubic-bezier(0.16, 1, 0.3, 1)` | Anything entering or moving |
-| `--sui-soft` | `cubic-bezier(0.25, 0.46, 0.45, 0.94)` | Color and opacity changes, sweeps |
-| `--sui-snappy` | `cubic-bezier(0.4, 0, 0.2, 1)` | Lines drawing, presses, progress |
+| `--signal-spring` | `cubic-bezier(0.16, 1, 0.3, 1)` | Anything entering or moving |
+| `--signal-soft` | `cubic-bezier(0.25, 0.46, 0.45, 0.94)` | Color and opacity changes, sweeps |
+| `--signal-snappy` | `cubic-bezier(0.4, 0, 0.2, 1)` | Lines drawing, presses, progress |
 
 | Pattern | Spec |
 |---|---|
@@ -430,6 +459,12 @@ Errors inline: `⊗ message` in accent.
 Rules: animate `transform` and `opacity` only; no bounces, no overshoot, no flicker; the "glitch" effect is for
 one-off moments (a name appearing after generation), never a loop on content. Honor `prefers-reduced-motion`:
 drop slides and rises, keep instant state changes.
+
+**Use `animation-fill-mode: backwards`, never `both`.** `both` leaves the final transform applied to the
+element forever, and a live transform creates a containing block — which traps any menu or popup drawn
+inside that element, even a fixed one, and crops it to the animated panel. This is not theoretical: it is
+what broke the toolbar drop-downs once already. If an animation must hold its end state, hold it with a
+class that sets the final values as plain styles rather than leaving the animation filling forwards.
 
 ---
 
@@ -474,7 +509,7 @@ Measured contrast (WCAG 2.x). Body and small text need 4.5:1; large text and UI 
 
 Rules:
 
-- Keyboard focus is always visible: `outline: 2px solid var(--sui-ink); outline-offset: 2px` on every control
+- Keyboard focus is always visible: `outline: 2px solid var(--signal-text); outline-offset: 2px` on every control
   (`:focus-visible`, so mouse clicks don't show it).
 - Real elements: `<button>`, `<a href>`, `<input>` with a `<label>`. Never a clickable `<div>`.
 - Icon-only buttons have `aria-label`. Decorative ornaments have `aria-hidden="true"`.
@@ -529,28 +564,28 @@ Self-contained. Load it after a reset. Prefix `sui-`.
 ```css
 /* ================= Signal UI ================= */
 :root {
-  --sui-bg: #d1cdb7; --sui-panel: #dad6c3; --sui-field: #e4e0cf; --sui-btn: #c4bea8; --sui-mid: #c9c3ad;
-  --sui-ink: #4e4b42; --sui-ink-dim: #58544a; --sui-sel-bg: #4e4b42; --sui-sel-ink: #dad6c3; --sui-hover: #58544a;
-  --sui-line: #6e695b; --sui-accent: #863a29; --sui-warn: #66501e; --sui-ok: #4a8a4a;
-  --sui-shadow: rgba(78, 75, 66, .25); --sui-grid: rgba(78, 75, 66, .06); --sui-edge: rgba(60, 56, 46, .22);
-  --sui-con-bg: #3e3b33; --sui-con-ink: #dad6c3; --sui-con-dim: rgba(218, 214, 195, .72); --sui-con-line: rgba(218, 214, 195, .25);
-  --sui-font: 'Noto Sans JP', system-ui, 'Segoe UI', Roboto, sans-serif;
-  --sui-spring: cubic-bezier(.16, 1, .3, 1); --sui-soft: cubic-bezier(.25, .46, .45, .94); --sui-snappy: cubic-bezier(.4, 0, .2, 1);
+  --signal-bg: #d1cdb7; --signal-bg-panel: #dad6c3; --signal-bg-field: #e4e0cf; --signal-bg-btn: #c4bea8; --signal-bg-mid: #c9c3ad;
+  --signal-text: #4e4b42; --signal-text-dim: #58544a; --signal-btn-active-bg: #4e4b42; --signal-btn-active-text: #dad6c3; --signal-btn-hover: #58544a;
+  --signal-border: #6e695b; --signal-accent: #863a29; --signal-warn: #66501e;
+  --signal-shadow: rgba(78, 75, 66, .25); --signal-grid: rgba(78, 75, 66, .06); --signal-edge: rgba(60, 56, 46, .22);
+  --signal-con-bg: #3e3b33; --signal-con-ink: #dad6c3; --signal-con-dim: rgba(218, 214, 195, .72); --signal-con-line: rgba(218, 214, 195, .25);
+  --signal-font: 'Noto Sans JP', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --signal-spring: cubic-bezier(.16, 1, .3, 1); --signal-soft: cubic-bezier(.25, .46, .45, .94); --signal-snappy: cubic-bezier(.4, 0, .2, 1);
 }
 [data-theme="dark"] {
-  --sui-bg: #1a1814; --sui-panel: #201e1a; --sui-field: #272420; --sui-btn: #2e2b26; --sui-mid: #2a2720;
-  --sui-ink: #c8c0a8; --sui-ink-dim: #a0967f; --sui-sel-bg: #c8c0a8; --sui-sel-ink: #1a1814; --sui-hover: #3a3630;
-  --sui-line: #4a4540; --sui-accent: #d98a6e; --sui-warn: #c9a65a; --sui-ok: #7fb07f;
-  --sui-shadow: rgba(0, 0, 0, .45); --sui-grid: rgba(200, 192, 168, .04); --sui-edge: rgba(0, 0, 0, .35);
+  --signal-bg: #1a1814; --signal-bg-panel: #201e1a; --signal-bg-field: #272420; --signal-bg-btn: #2e2b26; --signal-bg-mid: #2a2720;
+  --signal-text: #c8c0a8; --signal-text-dim: #a0967f; --signal-btn-active-bg: #c8c0a8; --signal-btn-active-text: #1a1814; --signal-btn-hover: #3a3630;
+  --signal-border: #4a4540; --signal-accent: #d98a6e; --signal-warn: #c9a65a;
+  --signal-shadow: rgba(0, 0, 0, .45); --signal-grid: rgba(200, 192, 168, .04); --signal-edge: rgba(0, 0, 0, .35);
 }
 
 /* ground */
-.sui { margin: 0; background: var(--sui-bg); color: var(--sui-ink); font: 400 14px/1.6 var(--sui-font);
-  background-image: linear-gradient(var(--sui-grid) 1px, transparent 1px), linear-gradient(90deg, var(--sui-grid) 1px, transparent 1px);
+.sui { margin: 0; background: var(--signal-bg); color: var(--signal-text); font: 400 14px/1.6 var(--signal-font);
+  background-image: linear-gradient(var(--signal-grid) 1px, transparent 1px), linear-gradient(90deg, var(--signal-grid) 1px, transparent 1px);
   background-size: 32px 32px; -webkit-font-smoothing: antialiased; }
 .sui::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 9999;
-  background: radial-gradient(ellipse at center, transparent 55%, var(--sui-edge) 100%); box-shadow: inset 0 0 160px var(--sui-edge);
-  animation: sui-fade 1.8s var(--sui-soft) both; }
+  background: radial-gradient(ellipse at center, transparent 55%, var(--signal-edge) 100%); box-shadow: inset 0 0 160px var(--signal-edge);
+  animation: sui-fade 1.8s var(--signal-soft) both; }
 .sui *, .sui *::before, .sui *::after { box-sizing: border-box; border-radius: 0; }
 .sui button, .sui input, .sui select, .sui textarea { font-family: inherit; }
 .sui-page { max-width: 1126px; margin: 0 auto; padding: 24px; }
@@ -559,8 +594,8 @@ Self-contained. Load it after a reset. Prefix `sui-`.
 
 /* ornaments */
 .sui-staff { height: 14px; display: flex; flex-direction: column; justify-content: space-between; }
-.sui-staff > i { display: block; height: 1px; background: var(--sui-ink); opacity: .55; }
-.sui-staff > b { display: block; height: 4px; opacity: .55; background-image: repeating-linear-gradient(90deg, var(--sui-ink) 0 4px, transparent 4px 12px); }
+.sui-staff > i { display: block; height: 1px; background: var(--signal-text); opacity: .55; }
+.sui-staff > b { display: block; height: 4px; opacity: .55; background-image: repeating-linear-gradient(90deg, var(--signal-text) 0 4px, transparent 4px 12px); }
 .sui-staff.thin { height: 7px; }
 .sui-diamond { width: 8px; height: 8px; border: 1px solid currentColor; transform: rotate(45deg); flex: none; display: inline-block; }
 .sui-sq { width: 7px; height: 7px; background: currentColor; display: inline-block; flex: none; }
@@ -568,61 +603,77 @@ Self-contained. Load it after a reset. Prefix `sui-`.
 /* header */
 .sui-tabs { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 12px; }
 .sui-header { display: flex; align-items: flex-end; gap: 24px; margin: 18px 0; flex-wrap: wrap; text-align: left; }
-.sui-title { font: 300 46px/1 var(--sui-font); letter-spacing: .32em; margin: 0; animation: sui-title .9s var(--sui-spring) both; }
-.sui-sub { font: 400 13px var(--sui-font); letter-spacing: .24em; color: var(--sui-ink-dim); margin-top: 8px; text-transform: uppercase; }
+.sui-title { font: 300 46px/1 var(--signal-font); letter-spacing: .32em; margin: 0; animation: sui-title .9s var(--signal-spring) both; }
+.sui-sub { font: 400 13px var(--signal-font); letter-spacing: .24em; color: var(--signal-text-dim); margin-top: 8px; text-transform: uppercase; }
 .sui-rule { flex: 1 1 120px; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: .2em; }
-.sui-rule .sui-line { flex: 1; height: 1px; background: var(--sui-ink); opacity: .5; }
-.sui-ctx { font: 400 12px/1.6 var(--sui-font); letter-spacing: .14em; color: var(--sui-ink-dim); text-align: right; text-transform: uppercase; margin-bottom: 4px; }
+.sui-rule .sui-line { flex: 1; height: 1px; background: var(--signal-text); opacity: .5; }
+.sui-ctx { font: 400 12px/1.6 var(--signal-font); letter-spacing: .14em; color: var(--signal-text-dim); text-align: right; text-transform: uppercase; margin-bottom: 4px; }
 @media (max-width: 700px) { .sui-title { font-size: 32px; letter-spacing: .24em; } .sui-ctx { text-align: left; } }
 
 /* buttons */
 .sui-btn { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; cursor: pointer;
-  padding: 10px 14px; border: 1px solid transparent; background: var(--sui-btn); color: var(--sui-ink);
-  font: 500 13px var(--sui-font); letter-spacing: .08em; box-shadow: 3px 3px 0 var(--sui-shadow);
-  transition: background .18s var(--sui-soft), color .18s var(--sui-soft), box-shadow .18s var(--sui-soft), transform .1s var(--sui-snappy); }
+  padding: 10px 14px; border: 1px solid transparent; background: var(--signal-bg-btn); color: var(--signal-text);
+  font: 500 13px var(--signal-font); letter-spacing: .08em; box-shadow: 3px 3px 0 var(--signal-shadow);
+  transition: background .18s var(--signal-soft), color .18s var(--signal-soft), box-shadow .18s var(--signal-soft), transform .1s var(--signal-snappy); }
 .sui-tabs > .sui-btn { padding: 9px 18px; letter-spacing: .2em; }
 .sui-btn::after { content: ''; position: absolute; left: 0; right: 0; bottom: 2px; height: 1px; background: currentColor; opacity: 0; transform: scaleX(0); transform-origin: left; }
-.sui-btn:hover:not(:disabled) { background: var(--sui-hover); color: var(--sui-sel-ink); box-shadow: 4px 4px 0 var(--sui-shadow); }
-[data-theme="dark"] .sui-btn:hover:not(:disabled) { color: var(--sui-ink); }
-.sui-btn:hover:not(:disabled)::after { animation: sui-sweep .4s var(--sui-soft) forwards; }
+.sui-btn:hover:not(:disabled) { background: var(--signal-btn-hover); color: var(--signal-btn-active-text); box-shadow: 4px 4px 0 var(--signal-shadow); }
+[data-theme="dark"] .sui-btn:hover:not(:disabled) { color: var(--signal-text); }
+.sui-btn:hover:not(:disabled)::after { animation: sui-sweep .4s var(--signal-soft) forwards; }
 .sui-btn:active:not(:disabled) { transform: scale(.97); }
-.sui-btn.is-primary, .sui-btn.is-active, .sui-btn[aria-expanded="true"] { background: var(--sui-sel-bg); color: var(--sui-sel-ink); }
-.sui-btn.is-danger { color: var(--sui-accent); }
-.sui-btn.is-danger:hover:not(:disabled) { background: var(--sui-accent); color: var(--sui-sel-ink); }
+.sui-btn.is-primary, .sui-btn.is-active, .sui-btn[aria-expanded="true"] { background: var(--signal-btn-active-bg); color: var(--signal-btn-active-text); }
+.sui-btn.is-danger { color: var(--signal-accent); }
+.sui-btn.is-danger:hover:not(:disabled) { background: var(--signal-accent); color: var(--signal-btn-active-text); }
 .sui-btn:disabled { opacity: .55; box-shadow: none; cursor: default; }
 .sui-btn.sm { padding: 4px 9px; font-size: 11px; letter-spacing: .12em; }
 .sui-btn.icon { padding: 10px 12px; }
-.sui-seg { display: inline-flex; box-shadow: 3px 3px 0 var(--sui-shadow); }
+.sui-seg { display: inline-flex; box-shadow: 3px 3px 0 var(--signal-shadow); }
 .sui-seg > .sui-btn { box-shadow: none; }
-.sui :focus-visible { outline: 2px solid var(--sui-ink); outline-offset: 2px; }
+.sui :focus-visible { outline: 2px solid var(--signal-text); outline-offset: 2px; }
 
 /* toolbar + menus */
 .sui-toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
-.sui-status { font-size: 12px; letter-spacing: .14em; color: var(--sui-ink-dim); text-transform: uppercase; }
+.sui-status { font-size: 12px; letter-spacing: .14em; color: var(--signal-text-dim); text-transform: uppercase; }
+<!--
+  The menu is fixed, not absolute, and that is load-bearing. An absolutely positioned menu is cropped
+  by any ancestor with overflow hidden or auto - a panel that collapses itself, a studio column that
+  scrolls - and z-index does not rescue it. Fixed escapes that, but it is then placed against the
+  viewport, so two things follow:
+
+    1. Anything sharing this frame that positions itself with percentage offsets must declare
+       `position: absolute` for itself. `top: calc(100% + 6px)` under a fixed element means 100% of
+       the WINDOW, which puts the popup just below the bottom of the screen.
+    2. The z-index now competes in the root stacking context, so it has to clear every other floating
+       layer in the app, not just its own panel.
+
+  A fixed element is still trapped by an ancestor holding a transform, filter or will-change, since
+  that creates the containing block. Keep animations on `fill-mode: backwards` so none is left behind.
+  Placement itself is done in JS from the button's bounding rect - see SignalMenu.jsx.
+-->
 .sui-menu-wrap { position: relative; display: inline-flex; }
-.sui-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 120; min-width: 240px; padding: 4px 0; text-align: left;
-  background: var(--sui-panel); box-shadow: 4px 4px 0 var(--sui-shadow), 0 8px 24px rgba(0, 0, 0, .18); }
+.sui-menu { position: fixed; z-index: 9000; min-width: 240px; padding: 4px 0; text-align: left;
+  background: var(--signal-bg-panel); box-shadow: 4px 4px 0 var(--signal-shadow), 0 8px 24px rgba(0, 0, 0, .18); }
 .sui-menu.right { left: auto; right: 0; }
 .sui-menu-item { display: flex; align-items: center; gap: 10px; width: 100%; border: none; background: transparent; cursor: pointer;
-  color: var(--sui-ink); font: 400 13px var(--sui-font); letter-spacing: .04em; padding: 9px 14px; text-align: left; }
+  color: var(--signal-text); font: 400 13px var(--signal-font); letter-spacing: .04em; padding: 9px 14px; text-align: left; }
 .sui-menu-item::before { content: ''; width: 6px; height: 6px; background: currentColor; opacity: .5; flex: none; }
-.sui-menu-item:hover:not(:disabled), .sui-menu-item:focus-visible { background: var(--sui-sel-bg); color: var(--sui-sel-ink); outline: none; }
+.sui-menu-item:hover:not(:disabled), .sui-menu-item:focus-visible { background: var(--signal-btn-active-bg); color: var(--signal-btn-active-text); outline: none; }
 .sui-menu-item:disabled { opacity: .5; cursor: default; }
-.sui-menu-label { font: 500 11px var(--sui-font); letter-spacing: .2em; color: var(--sui-ink-dim); padding: 8px 14px 4px; text-transform: uppercase; }
-.sui-menu-sep { height: 1px; background: var(--sui-line); opacity: .4; margin: 4px 0; }
+.sui-menu-label { font: 500 11px var(--signal-font); letter-spacing: .2em; color: var(--signal-text-dim); padding: 8px 14px 4px; text-transform: uppercase; }
+.sui-menu-sep { height: 1px; background: var(--signal-border); opacity: .4; margin: 4px 0; }
 .sui-menu-check { display: flex; align-items: center; gap: 8px; padding: 9px 14px; font-size: 13px; cursor: pointer; }
 
 /* panels */
-.sui-panel { position: relative; background: var(--sui-panel); border: 1px solid var(--sui-line); padding: 14px;
-  box-shadow: 4px 4px 0 var(--sui-shadow); animation: sui-rise .55s var(--sui-spring) both; }
-.sui-panel::before { content: ''; position: absolute; top: -1px; left: -1px; right: -1px; height: 1px; background: var(--sui-ink);
-  transform-origin: left; animation: sui-draw .35s var(--sui-snappy) both; }
+.sui-panel { position: relative; background: var(--signal-bg-panel); border: 1px solid var(--signal-border); padding: 14px;
+  box-shadow: 4px 4px 0 var(--signal-shadow); animation: sui-rise .55s var(--signal-spring) both; }
+.sui-panel::before { content: ''; position: absolute; top: -1px; left: -1px; right: -1px; height: 1px; background: var(--signal-text);
+  transform-origin: left; animation: sui-draw .35s var(--signal-snappy) both; }
 .sui-panel:nth-child(2) { animation-delay: .08s; } .sui-panel:nth-child(3) { animation-delay: .16s; } .sui-panel:nth-child(4) { animation-delay: .24s; }
-.sui-strip { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 7px 12px; background: var(--sui-sel-bg); color: var(--sui-sel-ink);
-  font: 500 12px var(--sui-font); letter-spacing: .22em; text-transform: uppercase; }
+.sui-strip { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 7px 12px; background: var(--signal-btn-active-bg); color: var(--signal-btn-active-text);
+  font: 500 12px var(--signal-font); letter-spacing: .22em; text-transform: uppercase; }
 .sui-strip::before { content: ''; width: 7px; height: 7px; background: currentColor; flex: none; }
 .sui-strip .end { margin-left: auto; opacity: .8; }
-.sui-empty { text-align: center; color: var(--sui-ink-dim); font-size: 13px; padding: 16px 8px; }
+.sui-empty { text-align: center; color: var(--signal-text-dim); font-size: 13px; padding: 16px 8px; }
 .sui-grid { display: grid; gap: 16px; }
 .sui-grid.md { grid-template-columns: 220px 280px minmax(0, 1fr); }
 @media (max-width: 1180px) { .sui-grid.md { grid-template-columns: 220px minmax(0, 1fr); } .sui-grid.md > :last-child { grid-column: 1 / -1; } }
@@ -635,74 +686,74 @@ Self-contained. Load it after a reset. Prefix `sui-`.
   width: 100%; text-align: left; color: inherit; font-family: inherit; }
 .sui-item::before { content: ''; width: 7px; height: 7px; background: currentColor; opacity: .6; flex: none; }
 .sui-item .meta { margin-left: auto; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
-.sui-item.is-selected, .sui-item[aria-selected="true"] { background: var(--sui-sel-bg); color: var(--sui-sel-ink); box-shadow: 3px 3px 0 var(--sui-shadow); }
+.sui-item.is-selected, .sui-item[aria-selected="true"] { background: var(--signal-btn-active-bg); color: var(--signal-btn-active-text); box-shadow: 3px 3px 0 var(--signal-shadow); }
 .sui-item.is-selected::before, .sui-item[aria-selected="true"]::before { opacity: 1; }
 .sui-item.is-selected::after, .sui-item[aria-selected="true"]::after { content: ''; position: absolute; left: -16px; top: 50%; margin-top: -5px;
-  width: 10px; height: 10px; background: var(--sui-ink); clip-path: polygon(0 0, 100% 50%, 0 100%); }
-.sui-item.is-secret::before { background: var(--sui-accent); opacity: 1; }
-.sui-item.is-secret .meta { color: var(--sui-accent); }
+  width: 10px; height: 10px; background: var(--signal-text); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.sui-item.is-secret::before { background: var(--signal-accent); opacity: 1; }
+.sui-item.is-secret .meta { color: var(--signal-accent); }
 
 /* fields */
-.sui-label { display: block; font: 500 11px var(--sui-font); letter-spacing: .2em; color: var(--sui-ink-dim); text-transform: uppercase; margin-bottom: 4px; }
-.sui-field { width: 100%; background: var(--sui-field); color: var(--sui-ink); border: 1px solid var(--sui-line); padding: 10px 12px; font: 400 14px/1.6 var(--sui-font); }
-.sui-field::placeholder { color: var(--sui-ink-dim); opacity: .8; }
+.sui-label { display: block; font: 500 11px var(--signal-font); letter-spacing: .2em; color: var(--signal-text-dim); text-transform: uppercase; margin-bottom: 4px; }
+.sui-field { width: 100%; background: var(--signal-bg-field); color: var(--signal-text); border: 1px solid var(--signal-border); padding: 10px 12px; font: 400 14px/1.6 var(--signal-font); }
+.sui-field::placeholder { color: var(--signal-text-dim); opacity: .8; }
 textarea.sui-field { resize: vertical; line-height: 1.7; }
-.sui-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; font-size: 12px; background: var(--sui-field); border: 1px solid var(--sui-line); letter-spacing: .06em; }
-.sui-chip button { border: none; background: none; color: var(--sui-accent); cursor: pointer; padding: 0; font: inherit; }
+.sui-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; font-size: 12px; background: var(--signal-bg-field); border: 1px solid var(--signal-border); letter-spacing: .06em; }
+.sui-chip button { border: none; background: none; color: var(--signal-accent); cursor: pointer; padding: 0; font: inherit; }
 .sui-divider { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
 .sui-divider::before, .sui-divider::after { content: '||'; font-size: 10px; letter-spacing: .1em; opacity: .7; }
-.sui-divider > i { flex: 1; height: 1px; background: var(--sui-line); }
-.sui-divider > span { font: 700 10px var(--sui-font); letter-spacing: .16em; text-transform: uppercase; }
+.sui-divider > i { flex: 1; height: 1px; background: var(--signal-border); }
+.sui-divider > span { font: 700 10px var(--signal-font); letter-spacing: .16em; text-transform: uppercase; }
 
 /* tabs inside a panel */
 .sui-tabs.inner { margin: 0 0 12px; gap: 4px; }
 .sui-tabs.inner > .sui-btn { padding: 6px 12px; font-size: 12px; letter-spacing: .16em; }
-.sui-tabs.inner > .sui-btn[aria-selected="true"] { background: var(--sui-sel-bg); color: var(--sui-sel-ink); }
+.sui-tabs.inner > .sui-btn[aria-selected="true"] { background: var(--signal-btn-active-bg); color: var(--signal-btn-active-text); }
 
 /* console (system log) */
 .sui-console { position: fixed; left: 24px; right: 24px; bottom: 6px; height: 280px; z-index: 250; display: flex; flex-direction: column;
-  background: var(--sui-con-bg); color: var(--sui-con-ink); box-shadow: 5px 5px 0 rgba(78, 75, 66, .3), 0 10px 30px rgba(0, 0, 0, .25); }
+  background: var(--signal-con-bg); color: var(--signal-con-ink); box-shadow: 5px 5px 0 rgba(78, 75, 66, .3), 0 10px 30px rgba(0, 0, 0, .25); }
 .sui-console.is-float { left: auto; right: auto; bottom: auto; }
 .sui-console-grip { height: 7px; cursor: ns-resize; display: flex; justify-content: center; align-items: center; flex: none; }
-.sui-console-grip::after { content: ''; width: 60px; height: 2px; background: var(--sui-con-dim); }
-.sui-console-head { display: flex; align-items: center; gap: 10px; padding: 2px 14px 7px; border-bottom: 1px solid var(--sui-con-line); flex-wrap: wrap; flex: none; }
+.sui-console-grip::after { content: ''; width: 60px; height: 2px; background: var(--signal-con-dim); }
+.sui-console-head { display: flex; align-items: center; gap: 10px; padding: 2px 14px 7px; border-bottom: 1px solid var(--signal-con-line); flex-wrap: wrap; flex: none; }
 .sui-console.is-float .sui-console-head { padding: 8px 14px; cursor: move; }
 .sui-console-name { font-weight: 500; letter-spacing: .3em; font-size: 13px; }
-.sui-console-ctx { font-size: 11px; letter-spacing: .16em; color: var(--sui-con-dim); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sui-console-ctx { font-size: 11px; letter-spacing: .16em; color: var(--signal-con-dim); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sui-console-body { flex: 1; display: flex; min-height: 0; }
 .sui-console-log { flex: 1 1 360px; overflow-y: auto; padding: 8px 14px; font-size: 13px; line-height: 1.7; }
-.sui-console-log .who { color: var(--sui-con-dim); letter-spacing: .14em; }
-.sui-console-side { flex: 0 1 360px; border-left: 1px solid var(--sui-con-line); padding: 8px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.sui-console-log .who { color: var(--signal-con-dim); letter-spacing: .14em; }
+.sui-console-side { flex: 0 1 360px; border-left: 1px solid var(--signal-con-line); padding: 8px 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
 .sui-console-input { display: flex; gap: 8px; padding: 6px 14px 10px; align-items: flex-end; }
-.sui-console-input textarea { flex: 1; resize: none; font: 400 13px var(--sui-font); padding: 7px 10px; color: var(--sui-con-ink);
-  background: rgba(218, 214, 195, .1); border: none; box-shadow: inset 0 0 0 1px var(--sui-con-line); }
+.sui-console-input textarea { flex: 1; resize: none; font: 400 13px var(--signal-font); padding: 7px 10px; color: var(--signal-con-ink);
+  background: rgba(218, 214, 195, .1); border: none; box-shadow: inset 0 0 0 1px var(--signal-con-line); }
 .sui-console .sui-btn { background: #c4bea8; color: #4e4b42; }
-.sui-console .sui-btn.is-primary { background: var(--sui-con-ink); color: var(--sui-con-bg); }
+.sui-console .sui-btn.is-primary { background: var(--signal-con-ink); color: var(--signal-con-bg); }
 .sui-console-bar { position: fixed; left: 24px; right: 24px; bottom: 6px; height: 32px; z-index: 240; display: flex; align-items: center; gap: 12px;
-  padding: 0 16px; border: none; cursor: pointer; text-align: left; background: var(--sui-con-bg); color: var(--sui-con-ink);
-  font: 400 12px var(--sui-font); letter-spacing: .22em; }
-.sui-console-bar .dim { color: var(--sui-con-dim); }
-.sui-console-bar .end { margin-left: auto; color: var(--sui-con-dim); }
+  padding: 0 16px; border: none; cursor: pointer; text-align: left; background: var(--signal-con-bg); color: var(--signal-con-ink);
+  font: 400 12px var(--signal-font); letter-spacing: .22em; }
+.sui-console-bar .dim { color: var(--signal-con-dim); }
+.sui-console-bar .end { margin-left: auto; color: var(--signal-con-dim); }
 .sui-cursor { display: inline-block; width: 8px; height: 14px; margin-left: 4px; vertical-align: -2px; background: currentColor; animation: sui-blink .7s steps(1) infinite; }
-.sui-change { padding: 5px 8px; font-size: 12px; background: rgba(218, 214, 195, .08); border-left: 3px solid var(--sui-con-ink); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.sui-change { padding: 5px 8px; font-size: 12px; background: rgba(218, 214, 195, .08); border-left: 3px solid var(--signal-con-ink); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .sui-change .label { flex: 1 1 120px; min-width: 0; overflow-wrap: anywhere; }
 .sui-change.is-undone { border-left-color: #e0a08a; opacity: .7; } .sui-change.is-undone .label { text-decoration: line-through; }
 .sui-change.is-kept { opacity: .7; }
 
 /* dialog, toast, progress, footer */
 .sui-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 300; display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow-y: auto; }
-.sui-dialog { width: min(640px, 100%); background: var(--sui-panel); padding: 20px; box-shadow: 5px 5px 0 rgba(78, 75, 66, .3), 0 10px 30px rgba(0, 0, 0, .25); }
+.sui-dialog { width: min(640px, 100%); background: var(--signal-bg-panel); padding: 20px; box-shadow: 5px 5px 0 rgba(78, 75, 66, .3), 0 10px 30px rgba(0, 0, 0, .25); }
 .sui-dialog-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
 .sui-toast { position: fixed; left: 50%; bottom: 48px; transform: translateX(-50%); z-index: 9998; pointer-events: none; padding: 10px 24px;
-  background: var(--sui-sel-bg); color: var(--sui-sel-ink); font: 700 13px var(--sui-font); letter-spacing: .08em; box-shadow: 4px 4px 0 var(--sui-shadow); }
+  background: var(--signal-btn-active-bg); color: var(--signal-btn-active-text); font: 700 13px var(--signal-font); letter-spacing: .08em; box-shadow: 4px 4px 0 var(--signal-shadow); }
 .sui-progress { position: relative; height: 6px; background: rgba(0, 0, 0, .12); overflow: hidden; }
-.sui-progress > i { position: absolute; top: 0; height: 100%; background: var(--sui-sel-bg); animation: sui-progress 1.6s var(--sui-snappy) infinite; }
-.sui-progress.is-failed > i { animation: none; left: 0; width: 100%; background: var(--sui-accent); }
+.sui-progress > i { position: absolute; top: 0; height: 100%; background: var(--signal-btn-active-bg); animation: sui-progress 1.6s var(--signal-snappy) infinite; }
+.sui-progress.is-failed > i { animation: none; left: 0; width: 100%; background: var(--signal-accent); }
 .sui-footer { margin-top: 28px; padding-bottom: 6px; }
-.sui-keys { display: flex; gap: 22px; justify-content: flex-end; flex-wrap: wrap; margin-top: 5px; font: 400 11px var(--sui-font); letter-spacing: .16em; color: var(--sui-ink-dim); text-transform: uppercase; }
+.sui-keys { display: flex; gap: 22px; justify-content: flex-end; flex-wrap: wrap; margin-top: 5px; font: 400 11px var(--signal-font); letter-spacing: .16em; color: var(--signal-text-dim); text-transform: uppercase; }
 .sui-keys button { background: none; border: none; padding: 0; font: inherit; letter-spacing: inherit; color: inherit; cursor: pointer; }
-.sui-error { color: var(--sui-accent); font-size: 12px; } .sui-error::before { content: '⊗ '; }
-.sui-ok { color: var(--sui-ink-dim); font-size: 12px; } .sui-ok::before { content: '✓ '; }
+.sui-error { color: var(--signal-accent); font-size: 12px; } .sui-error::before { content: '⊗ '; }
+.sui-ok { color: var(--signal-text-dim); font-size: 12px; } .sui-ok::before { content: '✓ '; }
 .sui-saved-flash { animation: sui-flash .8s ease forwards; }
 
 /* motion */
@@ -713,8 +764,8 @@ textarea.sui-field { resize: vertical; line-height: 1.7; }
 @keyframes sui-sweep { 0% { transform: scaleX(0); opacity: 1; } 70% { transform: scaleX(1); opacity: .4; } 100% { transform: scaleX(1); opacity: 0; } }
 @keyframes sui-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
 @keyframes sui-progress { 0% { left: -45%; width: 35%; } 50% { left: 25%; width: 55%; } 100% { left: 110%; width: 35%; } }
-@keyframes sui-flash { 20%, 60% { box-shadow: 0 0 0 2px var(--sui-ok); } 100% { box-shadow: none; } }
-.sui-slide-in { animation: sui-slide .38s var(--sui-spring) both; }
+@keyframes sui-flash { 20%, 60% { box-shadow: 0 0 0 2px var(--signal-accent); } 100% { box-shadow: none; } }
+.sui-slide-in { animation: sui-slide .38s var(--signal-spring) both; }
 @keyframes sui-slide { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
   .sui *, .sui *::before, .sui *::after, .sui::after { animation: none !important; transition: none !important; }
