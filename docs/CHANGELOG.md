@@ -9,6 +9,12 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
+- The model chip follows the card you open. It used to keep whatever was last selected, so opening a
+  card built with OpenRouter and pressing Regenerate quietly ran it somewhere else. Picking in the
+  chip still wins from then on - that is what 2.9.3 made generation honour - this only sets it when a
+  different card is opened. A card whose stored provider names no backend ("manual", "import",
+  "helper", "text-module") leaves the chip alone rather than setting it to something it cannot show.
+
 - **A lorebook crawl followed trophy lists instead of the lore.** Link scoring matched its terms
   anywhere inside a title rather than as words, so "Devil May Cry 2 HD A*war*ds" collected the bonus
   meant for wars and factions, "Cache Lo*cation*s" the one meant for places, and "*Power* Rangers" the
@@ -31,6 +37,11 @@ Versioning follows [Semantic Versioning](https://semver.org/).
   call now, the way the TEXT studio's wiki import already did it. Seen on a real crawl, where two of
   eight pages were lost this way; any title with a non-Latin character is affected, which on anime and
   game wikis is a great many of them.
+
+### Changed
+- CHARACTER options explain what Story Point does: the moment in the character's story the card
+  describes, with age, appearance, relationships and knowledge matched to it and anything later left
+  out, so a card can be built without the ending in it.
 
 ## [2.9.4] - 2026-11-28
 

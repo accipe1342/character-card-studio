@@ -99,6 +99,7 @@ import {
 // ── static card audit (no model call): what would make this card weaker in SillyTavern ──
 // the field lists, in the order the editor shows them (J / K step through the same order)
 const NATURAL_LIST = [ "description", "personality", "scenario", "first_mes", "mes_example", "tags", "depth_prompt", "system_prompt", ];
+const REAL_PROVIDERS = new Set(["nanogpt", "openrouter", "local"]);
 const STRUCTURED_LIST = [ "age", "gender", "pronouns", "species", "ethnicity", "race", "story_point", "job_occupation", "relationship_to_user", "relationship_status", "sexual_attraction", "appearance", "height", "weight", "clothing", "accessories", "non_human_appearance", "personal_parts", "personality_traits", "speech", "backstory", "likes", "dislikes", "loves", "hates", "kinks", "motivations", "flaws", "mannerisms", "relationships", "with_strangers", "with_close", "scenario", "first_mes", "mes_example", "tags", ];
 const SEG_OPACITY = [1, 0.8, 0.62, 0.48, 0.38, 0.3];
 
@@ -235,6 +236,26 @@ export default function CharacterStudio({
   const [modelSearch, setModelSearch] = useState("");
   const [modelDropdownOpen, setModelDropdownOpen] = useState(false);
   const [modelsLoading, setModelsLoading] = useState(false);
+
+  // The chip follows the card you open. Until now it kept whatever was last selected, so opening a
+  // card built with OpenRouter and pressing Regenerate quietly ran it on something else. This only
+  // fires when the open card changes: once you pick in the chip your pick stands, which is the part
+  // 2.9.3 made generation honour.
+  //
+  // A card's stored provider is often not a provider at all - a hand-made card holds "manual", an
+  // imported one "import", SCRIBE-01 writes "helper" and the text module "text-module" (#5). Those
+  // name no backend, so the chip is left alone rather than being set to a value it cannot show.
+  const syncedCard = useRef(null);
+  useEffect(() => {
+    const id = card?.id ?? cardId;
+    if (id == null || syncedCard.current === id) return;
+    syncedCard.current = id;
+    if (REAL_PROVIDERS.has(String(card?.provider || "").trim())) {
+      setProvider(card.provider);
+      setModel(card.model || "");
+      setModelSearch(""); setModelList([]);
+    }
+  }, [card, cardId]);
   const modelRef = useRef(null);
   const textareaRef = useRef(null);
 
@@ -1101,6 +1122,11 @@ export default function CharacterStudio({
           <label style={{ fontSize: 11, letterSpacing: "0.08em" }}>STORY POINT
             <input value={storyPoint} onChange={(e) => setStoryPoint(e.target.value)} placeholder="e.g. after the season finale"
               style={{ width: "100%", padding: "8px 10px", border: "1px solid var(--signal-border)", background: "var(--signal-bg-field)", color: "var(--signal-text)", fontFamily: "inherit", boxSizing: "border-box", marginTop: 4 }} />
+            <span style={{ display: "block", fontSize: 10, letterSpacing: 0, color: "var(--signal-text-dim)", marginTop: 4 }}>
+              The moment in their story the card describes. Age, appearance, relationships and knowledge
+              are matched to that point and anything later is ignored, so a card can be built without the
+              ending in it. Left blank, it uses everything known about them.
+            </span>
           </label>
           <label style={{ fontSize: 11, letterSpacing: "0.08em" }}>{"{{USER}}"} IS
             <input value={userRole} onChange={(e) => setUserRole(e.target.value)} placeholder="e.g. a new recruit on the team"
