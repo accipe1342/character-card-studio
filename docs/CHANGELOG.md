@@ -8,6 +8,8 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.9.3] - 2026-11-28
+
 ### Added
 - **A limit on simultaneous requests that holds across the whole app** (CONFIG -> Requests at once). A
   provider that allows two requests at once rate-limits the third. Text Studio's "Chunks at once"
