@@ -82,7 +82,17 @@ def test_env_keys_are_masked_and_mask_never_overwrites(client, H, monkeypatch, t
 
 
 def test_legacy_env_page_is_gone(client, H):
-    assert client.get("/env", headers=H).status_code == 404
+    # /env was a server-rendered .env editor until 2.4.0 and must not come back. Since 2.9.0 an
+    # unknown path falls back to the app shell when a build is present, so 404 is only the answer
+    # when there is no build - asserting it unconditionally fails on any machine that has run
+    # "npm run build", which the release process does. What must hold either way is that nothing
+    # server-rendered of its own answers here.
+    r = client.get("/env", headers=H)
+    if app_module.WEB_DIR is None:
+        assert r.status_code == 404
+    else:
+        assert r.status_code == 200
+        assert r.data == (app_module.WEB_DIR / "index.html").read_bytes()   # the shell, not a page of its own
     assert client.post("/env", data={"env_content": "X=1"}, headers={**H, "Origin": "http://localhost:5173"}).status_code in (404, 405)
 
 
