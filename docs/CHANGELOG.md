@@ -9,6 +9,13 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
+- **SCRIBE-01 could send a model name to the wrong provider.** Her model comes from CONFIG -> Model
+  presets -> SCRIBE-01, but her provider came from whichever studio was on screen whenever that field
+  was left blank - so opening a card made on OpenRouter aimed a NanoGPT model name at OpenRouter and
+  the call failed with an unknown-model error. A model name belongs to the provider it came from: when
+  CONFIG pins her model without a provider, none is sent and the backend resolves to whichever
+  provider is actually configured. That resolution no longer falls back to the literal "nanogpt"
+  either, which had misaimed every helper call for anyone whose only key is OpenRouter.
 - **The portable zip and every clone carried the release builder's own CONFIG.** `backend/config/`
   was copied into the build wholesale and `settings.json` was tracked in git, so whatever the person
   cutting the release had saved travelled with it - temperature, token limits, and `model_presets`.

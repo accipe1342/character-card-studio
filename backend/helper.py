@@ -770,7 +770,9 @@ def api_helper_chat():
     if len(msg) > 6000:                  # said out loud instead of silently cutting the user's text
         return jsonify({"error": f"That message is {len(msg):,} characters; the limit is 6,000. Put long text in TEXT or "
                                  "LORE (or a card) and ask about it here."}), 400
-    provider, model = d.get("provider") or "nanogpt", d.get("model") or ""
+    # Not a hardcoded "nanogpt": the panel sends no provider when CONFIG pins her model without one,
+    # and someone whose only key is OpenRouter would have had every helper call aimed at NanoGPT.
+    provider, model = G._resolve_provider(d.get("provider") or ""), d.get("model") or ""
     chat_id = d.get("chat_id")
     ctxd = d.get("context") if isinstance(d.get("context"), dict) else {}
     if chat_id and not _q("SELECT id FROM helper_chats WHERE id=?", (int(chat_id),), one=True):

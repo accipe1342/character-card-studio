@@ -113,3 +113,32 @@ def test_a_cut_off_reply_that_still_carried_its_action_is_not_retried(client, H)
     assert any("Vergil" in str(c.get("label", "")) for c in d["changes"])
     assert "part of this may be unfinished" in d["reply"], d["reply"]
     assert "nothing was saved" not in d["reply"]
+
+
+# --- which provider her calls go to -------------------------------------------------------------
+# Her model comes from CONFIG -> Model presets -> SCRIBE-01; her provider used to come from whatever
+# studio was on screen when that field was blank. Opening a card made on OpenRouter therefore sent a
+# NanoGPT model name to OpenRouter. The panel now sends no provider at all in that case.
+
+def test_no_provider_resolves_to_one_that_is_configured(client, H, monkeypatch):
+    """It used to default to the literal "nanogpt", so an OpenRouter-only user had every call misaimed."""
+    import generator as G
+    monkeypatch.setattr(G, "get_nanogpt_key", lambda: "")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-test")
+    assert G._resolve_provider("") == "openrouter"
+
+
+def test_a_named_provider_is_still_honoured(client, H, monkeypatch):
+    import generator as G
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-test")
+    assert G._resolve_provider("local") == "local"
+    assert G._resolve_provider("openrouter") == "openrouter"
+
+
+def test_the_panel_does_not_borrow_the_studio_provider_for_a_pinned_model():
+    """The rule lives in HelperPanel: a pinned model must not be paired with the studio's provider."""
+    import pathlib
+    src = pathlib.Path(__file__).resolve().parents[2] / "frontend/src/components/HelperPanel.jsx"
+    line = next(l for l in src.read_text(encoding="utf-8").splitlines()
+                if "const provider =" in l and "preset" in l)
+    assert 'preset?.model ? (preset.provider || "")' in line, line

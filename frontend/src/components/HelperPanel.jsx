@@ -182,8 +182,12 @@ export default function HelperPanel({ studio, onOpen }) {
       await flushHelperStudio(studio);                 // the helper must read what is on screen, saved
       const c = getHelperContext(studio) || {};
       const { provider: sp, model: sm, ...context } = c;
-      // her own model when CONFIG sets one, otherwise whatever the studio on screen is using
-      const provider = preset?.provider || preset?.model ? (preset.provider || sp) : sp;
+      // Her own model when CONFIG sets one, otherwise whatever the studio on screen is using.
+      // A model name belongs to the provider it came from, so when CONFIG names her model but not
+      // her provider we send no provider at all and let the backend resolve to whichever one is
+      // configured. Inheriting the studio's used to send, say, a NanoGPT model name to OpenRouter
+      // the moment you opened a card made there, and the call failed with an unknown-model error.
+      const provider = preset?.model ? (preset.provider || "") : sp;
       const model = preset?.model || sm;
       const r = await helperChat({ message, chat_id: chatId, context: { studio, ...context }, provider, model, run_id: runId });
       setChatId(r.chat_id);
