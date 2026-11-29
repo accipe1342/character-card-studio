@@ -39,7 +39,9 @@ def test_adult_profile_keeps_fields():
 def test_deep_mode_runs_bible_card_check(monkeypatch):
     calls = []
 
-    def fake(provider, model, prompt, system=None, max_tokens=None):
+    def fake(provider, model, prompt, system=None, max_tokens=None, **kw):   # **kw: the real
+        # _request grows keywords (timeout, on_retry, task); a stub that pins the signature
+        # fails on the addition rather than on the behaviour it is meant to be checking
         if system and system.startswith("You build a CHARACTER BIBLE"):
             calls.append("bible")
             return {"name": "Ilsa", "age": "19"}

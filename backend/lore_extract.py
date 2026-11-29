@@ -155,7 +155,7 @@ def _call(provider, model, system, user):
     t0 = time.time()
     what = _purpose(system)
     try:
-        res = _request(provider, model, user, system=system, max_tokens=_extract_max_tokens())
+        res = _request(provider, model, user, system=system, max_tokens=_extract_max_tokens(), task="extract")
     except Exception as e:
         _dlog(f"  {what}: FAILED after {time.time() - t0:.1f}s: {str(e)[:160]}")
         raise

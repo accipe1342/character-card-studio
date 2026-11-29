@@ -691,7 +691,7 @@ def ask_model(provider, model, system, transcript, room=None, timeout=None, on_r
     if room is None:
         _steps, room, _t = _limits()
     return request_text(provider, model, transcript, system, "say", max_tokens=room,
-                        timeout=timeout, on_retry=on_retry,
+                        timeout=timeout, on_retry=on_retry, task="helper",
                         call=lambda *a, **k: _request(*a, **k))
 
 

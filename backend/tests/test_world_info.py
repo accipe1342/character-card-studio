@@ -178,7 +178,7 @@ def test_cards_for_main_cast_and_group_card(client, H, tproject, monkeypatch):
         return {"name": source["title"], "description": f"{source['title']} card.", "personality": "", "scenario": "",
                 "first_mes": "Hi.", "mes_example": "", "tags": [], "structured_profile": {}}
     monkeypatch.setattr(A, "generate_full_card", fake_card)
-    monkeypatch.setattr(A, "_gen_request", lambda p, m, prompt: {"name": "WI Fic Cast", "description": "Both.",
+    monkeypatch.setattr(A, "_gen_request", lambda p, m, prompt, **kw: {"name": "WI Fic Cast", "description": "Both.",
                                                                     "personality": "", "scenario": "", "first_mes": "Yo.",
                                                                     "mes_example": "", "tags": []})
     E = {e["name"]: e for e in client.get(f"/api/text/project/{tproject}", headers=H).get_json()["entities"]}

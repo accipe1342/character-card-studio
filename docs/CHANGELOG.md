@@ -50,6 +50,14 @@ Versioning follows [Semantic Versioning](https://semver.org/).
   since a round that fills the reply ceiling already takes over a minute and failing it early just
   buys two more attempts at the same thing. Raising Max Tokens still raises her reply room.
 
+- **Model usage says what each call was for.** It recorded the provider, the model, the tokens and
+  the seconds, but nothing about the purpose - so where SCRIBE-01 and the studios share a model it
+  could tell you that model had cost 190,000 tokens and not what had spent them. That is most of the
+  question when one SCRIBE-01 round fills an 8,192-token reply on its own. Calls are now labelled by
+  what asked for them - SCRIBE-01, character cards, lorebook entries, text extraction, the critic,
+  critic rewrites, field rerolls, recaps - and CONFIG shows a "What for" column beside the model. Calls recorded before this keep
+  counting and show as "unlabelled"; the column is added to an existing database on start-up.
+
 ### Changed
 - CHARACTER options explain what Story Point does: the moment in the character's story the card
   describes, with age, appearance, relationships and knowledge matched to it and anything later left

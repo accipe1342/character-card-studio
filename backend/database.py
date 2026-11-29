@@ -276,7 +276,12 @@ def init_db() -> None:
         id TEXT PRIMARY KEY, data_json TEXT NOT NULL, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)""")
     conn.execute("""CREATE TABLE IF NOT EXISTS model_usage (
         id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT DEFAULT CURRENT_TIMESTAMP, provider TEXT, model TEXT,
-        prompt_tokens INTEGER DEFAULT 0, completion_tokens INTEGER DEFAULT 0, seconds REAL DEFAULT 0)""")
+        prompt_tokens INTEGER DEFAULT 0, completion_tokens INTEGER DEFAULT 0, seconds REAL DEFAULT 0,
+        task TEXT DEFAULT '')""")
+    # existing databases: rows recorded before this keep an empty task and show as "unlabelled"
+    usage_cols = [r[1] for r in conn.execute("PRAGMA table_info(model_usage)").fetchall()]
+    if "task" not in usage_cols:
+        conn.execute("ALTER TABLE model_usage ADD COLUMN task TEXT DEFAULT ''")
     conn.commit()
     if "order_manual" not in cols:
         conn.execute("ALTER TABLE lore_entries ADD COLUMN order_manual INTEGER DEFAULT 0")
@@ -791,11 +796,17 @@ def mark_interrupted_jobs() -> int:
     return n
 
 
-def record_usage(provider: str, model: str, prompt_tokens: int, completion_tokens: int, seconds: float) -> None:
+def record_usage(provider: str, model: str, prompt_tokens: int, completion_tokens: int, seconds: float,
+                 task: str = "") -> None:
+    """`task` is what asked for the call - "helper", "extract", "critic", "card", "lore" and so on.
+    Without it the usage table can say a model cost 190,000 tokens but not what spent them, which on a
+    setup where SCRIBE-01 and the studios share a model is most of the question."""
     try:
         conn = _conn()
-        conn.execute("INSERT INTO model_usage (provider, model, prompt_tokens, completion_tokens, seconds) VALUES (?,?,?,?,?)",
-                     (provider, model, int(prompt_tokens or 0), int(completion_tokens or 0), float(seconds or 0)))
+        conn.execute("INSERT INTO model_usage (provider, model, prompt_tokens, completion_tokens, seconds, task)"
+                     " VALUES (?,?,?,?,?,?)",
+                     (provider, model, int(prompt_tokens or 0), int(completion_tokens or 0), float(seconds or 0),
+                      str(task or "")[:32]))
         conn.commit()
         conn.close()
     except Exception:
@@ -805,10 +816,13 @@ def record_usage(provider: str, model: str, prompt_tokens: int, completion_token
 def usage_summary(days: int = 30) -> list[Dict[str, Any]]:
     conn = _conn()
     rows = conn.execute(
-        """SELECT provider, model, COUNT(*) AS calls, SUM(prompt_tokens) AS prompt_tokens,
+        """SELECT provider, model, COALESCE(task, '') AS task, COUNT(*) AS calls,
+                  SUM(prompt_tokens) AS prompt_tokens,
                   SUM(completion_tokens) AS completion_tokens, ROUND(SUM(seconds), 1) AS seconds,
                   MAX(ts) AS last_used
-           FROM model_usage WHERE ts >= datetime('now', ?) GROUP BY provider, model ORDER BY calls DESC""",
+           FROM model_usage WHERE ts >= datetime('now', ?)
+           GROUP BY provider, model, COALESCE(task, '') ORDER BY calls DESC""",
         (f"-{int(days)} days",)).fetchall()
     conn.close()
-    return [dict(zip(("provider", "model", "calls", "prompt_tokens", "completion_tokens", "seconds", "last_used"), r)) for r in rows]
+    return [dict(zip(("provider", "model", "task", "calls", "prompt_tokens", "completion_tokens", "seconds",
+                      "last_used"), r)) for r in rows]

@@ -101,6 +101,17 @@ function BundlePanel({ showToast, setError, onImported, t = {} }) {
   );
 }
 
+const TASK_LABELS = {          // what the backend records -> what a person calls it
+  helper: "SCRIBE-01",
+  card: "Character cards",
+  lore: "Lorebook entries",
+  extract: "Text extraction",
+  critic: "Critic",
+  rewrite: "Critic rewrites",
+  regen: "Field rerolls",
+  recap: "Recaps",
+};
+
 export default function AdminPanels({ showToast, t = {} }) {
   const [presets, setPresets] = useState(null);
   const [savedPresets, setSavedPresets] = useState(null);   // what the server has, to show when the panel is ahead of it
@@ -225,16 +236,19 @@ export default function AdminPanels({ showToast, t = {} }) {
             options={[{ value: 1, label: "Today" }, { value: 7, label: "Last 7 days" }, { value: 30, label: "Last 30 days" }, { value: 365, label: "Last year" }]}
             style={{ ...input, width: "auto", display: "inline-flex", justifyContent: "space-between", gap: 8, fontWeight: 400, letterSpacing: "0.04em", textAlign: "left" }} />
         </div>
-        <div style={{ ...hint, marginBottom: 10 }}>Calls and tokens as reported by the provider. Local servers may not report tokens.</div>
+        <div style={{ ...hint, marginBottom: 10 }}>Calls and tokens as reported by the provider, split by what
+          asked for them, so SCRIBE-01's rounds can be told apart from the studios even on the same model. Local
+          servers may not report tokens. Calls recorded before this show as "unlabelled".</div>
         {!usage || !usage.rows.length ? <div style={hint}>No model calls in this period.</div> : (
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12, fontVariantNumeric: "tabular-nums" }}>
-              <thead><tr>{["Model", "Calls", "Prompt tokens", "Reply tokens", "Time (s)", "Last used"].map((h) => (
-                <th key={h} style={{ textAlign: h === "Model" ? "left" : "right", padding: "6px 8px", borderBottom: "1px solid var(--signal-border)", fontWeight: 700 }}>{h}</th>))}</tr></thead>
+              <thead><tr>{["Model", "What for", "Calls", "Prompt tokens", "Reply tokens", "Time (s)", "Last used"].map((h) => (
+                <th key={h} style={{ textAlign: (h === "Model" || h === "What for") ? "left" : "right", padding: "6px 8px", borderBottom: "1px solid var(--signal-border)", fontWeight: 700 }}>{h}</th>))}</tr></thead>
               <tbody>
                 {usage.rows.map((r) => (
-                  <tr key={r.provider + r.model}>
+                  <tr key={r.provider + r.model + (r.task || "")}>
                     <td style={{ padding: "5px 8px", fontFamily: "monospace" }}>{r.provider}/{r.model || "default"}</td>
+                    <td style={{ padding: "5px 8px" }}>{TASK_LABELS[r.task] || r.task || "unlabelled"}</td>
                     <td style={{ padding: "5px 8px", textAlign: "right" }}>{(r.calls || 0).toLocaleString()}</td>
                     <td style={{ padding: "5px 8px", textAlign: "right" }}>{(r.prompt_tokens || 0).toLocaleString()}</td>
                     <td style={{ padding: "5px 8px", textAlign: "right" }}>{(r.completion_tokens || 0).toLocaleString()}</td>
@@ -244,6 +258,7 @@ export default function AdminPanels({ showToast, t = {} }) {
                 ))}
                 <tr style={{ fontWeight: 700 }}>
                   <td style={{ padding: "6px 8px", borderTop: "1px solid var(--signal-border)" }}>Total</td>
+                  <td style={{ padding: "6px 8px", borderTop: "1px solid var(--signal-border)" }} />
                   <td style={{ padding: "6px 8px", textAlign: "right", borderTop: "1px solid var(--signal-border)" }}>{usage.total.calls.toLocaleString()}</td>
                   <td style={{ padding: "6px 8px", textAlign: "right", borderTop: "1px solid var(--signal-border)" }}>{usage.total.prompt_tokens.toLocaleString()}</td>
                   <td style={{ padding: "6px 8px", textAlign: "right", borderTop: "1px solid var(--signal-border)" }}>{usage.total.completion_tokens.toLocaleString()}</td>

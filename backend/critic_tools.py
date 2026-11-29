@@ -88,7 +88,8 @@ def api_sweep(pid):
             T._update_job(job_id, status="running", stage="requesting_model", progress=3,
                           message=f"Scoring {len(chunks)} parts ({workers} at a time)...")
             with ThreadPoolExecutor(max_workers=workers) as ex:
-                futs = {ex.submit(T._request, provider, model, f"PART: {c['label']}\n\n{c['text']}", system=SWEEP_SYSTEM): c
+                futs = {ex.submit(T._request, provider, model, f"PART: {c['label']}\n\n{c['text']}",
+                                  system=SWEEP_SYSTEM, task="critic"): c
                         for c in chunks}
                 for fut in as_completed(futs):
                     c = futs[fut]
@@ -179,7 +180,7 @@ def api_rewrite(pid):
             f"LINE IT IS ABOUT: {quote}\n\nPASSAGE:\n{passage}")
     try:
         res = request_text(d.get("provider", "nanogpt"), d.get("model", ""), user, REWRITE_SYSTEM, "rewrite",
-                           call=lambda *a, **k: T._request(*a, **k))
+                           task="rewrite", call=lambda *a, **k: T._request(*a, **k))
     except Exception as e:
         return jsonify({"error": f"The model call failed: {str(e)[:200]}"}), 502
     rewrite = text_of(res.get("rewrite"), "\n")

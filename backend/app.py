@@ -1202,7 +1202,7 @@ Character card context:
 {json.dumps({"name": name, "personality": card.get("personality",""), "scenario": card.get("scenario","")}, ensure_ascii=False)}"""
 
         provider, model = _model_for(data, card)
-        result = request_text(provider, model, prompt, None, "greeting")
+        result = request_text(provider, model, prompt, None, "greeting", task="regen")
         greeting = tidy_text(text_of(result.get("greeting"), "\n"), name)      # plain-prose answers count too
         if not greeting:
             return jsonify({"error": "The model returned no greeting. Try again or pick another model."}), 502
@@ -1268,7 +1268,7 @@ Current personality (may be empty or outdated):
             return jsonify({"error": f"Unknown target: {target}"}), 400
 
         provider, model = _model_for(data, card)
-        result = request_text(provider, model, prompt, None, target)
+        result = request_text(provider, model, prompt, None, target, task="regen")
         value = text_of(result.get(target), "\n")
         if not value:
             return jsonify({"error": f"The model returned no {target}. Try again or pick another model."}), 502
@@ -1631,7 +1631,7 @@ def build_cast_card(card_ids, cast_name, provider, model):
         f"- tags: tags for the whole cast\n\n"
         f"Output valid JSON only with these keys: name, description, personality, scenario, first_mes, mes_example, tags\n"
     )
-    raw = _gen_request(provider, model, prompt)
+    raw = _gen_request(provider, model, prompt, task="card")
     # keep the card fields as text even when the model sends lists or objects
     result = tidy_card({k: text_of(raw.get(k), "\n") for k in ("name", "description", "personality", "scenario", "first_mes", "mes_example")})
     result["name"] = result["name"] or cast_name

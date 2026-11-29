@@ -65,9 +65,10 @@ from preview import build_export_card_json, character_book_from_items, normalise
 from generator import _request, request_text, resolve_workers, text_of, list_of, number_of, tidy_card
 
 
-def _ask_text(provider, model, prompt, system, key):
+def _ask_text(provider, model, prompt, system, key, task=""):
     """generator.request_text through this module's _request (so a stand-in model in tests is used too)."""
-    return request_text(provider, model, prompt, system, key, call=lambda *a, **k: _request(*a, **k))
+    return request_text(provider, model, prompt, system, key, task=task,
+                        call=lambda *a, **k: _request(*a, **k))
 from lore_extract import extract_chunk_deep, norm_origin, norm_relations
 
 bp = Blueprint("text_module", __name__)
@@ -1024,7 +1025,7 @@ def extract_chunk(chunk, provider, model, mode="quick"):
     if mode == "deep":
         return extract_chunk_deep(chunk, provider, model)
     user = f"CHUNK: {chunk['label']}\n\n{chunk['text']}"
-    res = _request(provider, model, user, system=EXTRACT_SYSTEM)
+    res = _request(provider, model, user, system=EXTRACT_SYSTEM, task="extract")
     ents = []
     raw = res.get("entities")
     for e in (raw if isinstance(raw, list) else [raw] if isinstance(raw, dict) else []):
@@ -1295,7 +1296,7 @@ def build_content(m, labels, provider, model, condense):
             notes = "\n".join(f"[{labels.get(i, i)}] {f}" for i, f in frags)
             res = _ask_text(provider, model,
                                f"Entity: {m['name']} ({m['type']})\n\nNotes in story order:\n{notes[:9000]}",
-                               CONDENSE_SYSTEM, "content")
+                               CONDENSE_SYSTEM, "content", task="extract")
             c = text_of(res.get("content"))
             if c:
                 return c
@@ -2155,7 +2156,8 @@ def tier_parts(parts, provider, model):
     for n, i in enumerate(range(0, len(old), ARC_SIZE), 1):
         group = old[i:i + ARC_SIZE]
         try:
-            res = _ask_text(provider, model, "PART SUMMARIES (in order):\n" + "\n".join(group)[:9000], ARC_SYSTEM, "summary")
+            res = _ask_text(provider, model, "PART SUMMARIES (in order):\n" + "\n".join(group)[:9000], ARC_SYSTEM,
+                            "summary", task="recap")
             title = text_of(res.get("title")) or f"Parts {i + 1}-{i + len(group)}"
             summ = text_of(res.get("summary"))
             if not summ:
@@ -2251,7 +2253,7 @@ def api_text_recap_ai(pid):
             "\n\nMAIN CAST:\n" + cast_txt +
             ("\n\nSTORY-SPECIFIC RULES:\n" + "\n".join(f"- {e['name']}: {_first_sentence(e['content'])}" for e in rules) if rules else ""))
     try:
-        res = _request(provider, model, user, system=ARCHIVIST_SYSTEM)
+        res = _request(provider, model, user, system=ARCHIVIST_SYSTEM, task="recap")
     except Exception as ex:
         return jsonify({"error": f"The model call failed: {str(ex)[:200]}"}), 502
     summary = format_archive(res)
@@ -2567,7 +2569,7 @@ def api_text_narrator(pid):
             f"MAIN CAST:\n" + "\n".join(f"- {c}" for c in cast) +
             "\n\nWORLD RULES / KEY PLACES / FIC-SPECIFIC POINTS:\n" + "\n".join(f"- {x}" for x in rules))
     try:
-        res = _request(provider, model, user, system=NARRATOR_SYSTEM)
+        res = _request(provider, model, user, system=NARRATOR_SYSTEM, task="card")
         card = {k: text_of(res.get(k), "\n") for k in ("name", "description", "personality", "scenario", "first_mes",
                                                        "system_prompt")}
         card["tags"] = list_of(res.get("tags"))
@@ -2800,7 +2802,7 @@ def api_text_critique(pid):
                 body = "EDITOR'S NOTES PER PART:\n" + "\n".join(lines)[:40000]
             user = (f"STORY: {r['name']}\nSCOPE: {scope}\nCATEGORIES TO SCORE: {cats}\n"
                     + (f"FOCUS ESPECIALLY ON: {focus}\n" if focus else "") + "\n" + body)
-            res = normalize_critique(_ask_text(provider, model, user, CRITIC_SYSTEM, "verdict"))
+            res = normalize_critique(_ask_text(provider, model, user, CRITIC_SYSTEM, "verdict", task="critic"))
             if not str(res.get("verdict") or "").strip():
                 raise RuntimeError("The model returned an empty critique. Try again or pick another model.")
             res["markdown"] = _critique_markdown(r["name"], scope, res)

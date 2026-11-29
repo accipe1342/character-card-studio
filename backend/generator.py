@@ -689,6 +689,7 @@ def _request(
     max_tokens: Optional[int] = None,
     timeout: Optional[int] = None,
     on_retry=None,
+    task: str = "",
 ) -> Dict[str, Any]:
     """
     Send a request to the provider. Accepts either:
@@ -776,6 +777,7 @@ def _request(
                 raise RuntimeError(f"{provider}/{payload.get('model', model or '')} returned an empty reply: {why}.")
             usage = data.get("usage") or {}
             _LAST_CALL.usage = {"provider": provider, "model": payload.get("model", model or ""),
+                                "task": task,
                                 "finish_reason": choice.get("finish_reason") or "",
                                 "prompt_tokens": int(usage.get("prompt_tokens") or 0),
                                 "completion_tokens": int(usage.get("completion_tokens") or 0),
@@ -783,7 +785,7 @@ def _request(
             try:
                 from database import record_usage
                 record_usage(provider, payload.get("model", model or ""), usage.get("prompt_tokens", 0),
-                             usage.get("completion_tokens", 0), time.time() - t0)
+                             usage.get("completion_tokens", 0), time.time() - t0, task=task)
             except Exception:
                 pass
             return _extract_json_object(content)
@@ -896,7 +898,7 @@ def generate_full_card(
         rich["raw_sections"] = source.get("raw_sections") or {}
         rich_json = json.dumps(rich, ensure_ascii=False, indent=1)[:18000]
         _progress(options, "Reading the source into a character bible (1/3)...")
-        bible = _request(provider, model, f"SOURCE DATA:\n{rich_json}",
+        bible = _request(provider, model, f"SOURCE DATA:\n{rich_json}", task="card",
                          system=BIBLE_SYSTEM + _fic_note(source) + _story_point_note(options))
         source_json = ("CHARACTER BIBLE (primary, already checked against the source):\n"
                        + json.dumps(bible, ensure_ascii=False, indent=1)
@@ -920,7 +922,7 @@ def generate_full_card(
     else:
         user = f"SOURCE DATA:\n{source_json}"
 
-    result = _request(provider, model, user, system=system)
+    result = _request(provider, model, user, system=system, task="card")
     _log_dim(f"  card keys: {list(result.keys())}")
 
     if deep:
@@ -929,7 +931,7 @@ def generate_full_card(
             check = _request(provider, model,
                              "CHARACTER BIBLE:\n" + json.dumps(bible, ensure_ascii=False, indent=1)
                              + "\n\nCARD:\n" + json.dumps(result, ensure_ascii=False, indent=1),
-                             system=CHECK_SYSTEM)
+                             system=CHECK_SYSTEM, task="card")
             applied = apply_card_fixes(result, check.get("fixes") or {})
             result["_check_issues"] = [str(x) for x in (check.get("issues") or [])][:12]
             _log_dim(f"  check pass: {applied} fix(es)")
@@ -1465,7 +1467,7 @@ If the character is under 18 or reads as a minor, write no sexual content and le
         user = "\n".join(parts)
 
     # plain prose is accepted as the answer for one field; models also often skip the wrapper object
-    result = request_text(provider, model, user, system, field_name)
+    result = request_text(provider, model, user, system, field_name, task="regen")
     sp = result.get("structured_profile")
     if isinstance(sp, str):
         try:
@@ -1653,7 +1655,7 @@ Return this exact JSON shape:
 
     user = f"SOURCE URL: {source.get('url', '')}\n\nSOURCE CONTENT:\n{content_block}"
 
-    result = _request(provider, model, user, system=system)
+    result = _request(provider, model, user, system=system, task="lore")
 
     # Normalise the response: the wrapper may be missing, entries may be one object, fields may be the wrong type
     raw = result.get("entries")
