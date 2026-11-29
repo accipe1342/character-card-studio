@@ -8,6 +8,32 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [2.9.4] - 2026-11-28
+
+### Fixed
+- **`git pull` failed for anyone who had saved a setting in CONFIG.** `backend/config/settings.json` is
+  kept in the repository, and 2.9.3 added the new request limit to it - the first change to that file
+  in several releases. Anyone who had changed their temperature, token limits or model presets had a
+  modified copy, so pulling 2.9.3 stopped with "Your local changes to the following files would be
+  overwritten by merge" and did nothing, which is awkward for a release whose notes say to pull. The
+  limit is no longer written into the shipped file: it defaults to the maximum when the key is absent,
+  the same way the deep-extraction token limit already worked. Your saved settings survive the pull.
+- **A lorebook crawl found the first page and nothing else on some wikis.** The crawler scraped a page
+  and then fetched the same page a second time, as plain HTML, purely to collect its links. On Fandom
+  that second route is behind a Cloudflare managed challenge while `api.php` is not, so the scrape
+  succeeded and the link fetch was refused - the crawl kept the seed, found no links, and spent its
+  retries on a request that was never going to be answered. Links now come from the HTML the scrape
+  already returned, which halves the requests per page and skips the challenged route. Measured on a
+  real wiki behind a challenge: 1 page before, 12 after, with nothing lost. Where a scrape returns no
+  HTML of its own the crawler still fetches the page, so nothing stops finding links.
+
+### Tests
+- The LORE crawl route is covered end to end for the first time - `crawl_worldbook` runs inside a job
+  thread, which no test reached, so the crawl above was only ever checked by hand. Two existing tests
+  were also passing for the wrong reason: one read the real `settings.json` rather than the temporary
+  one it set up, and one raised inside a stub whose exception the crawl job swallows. Both now fail
+  when the fix they cover is removed.
+
 ## [2.9.3] - 2026-11-28
 
 ### Added
@@ -32,14 +58,6 @@ Versioning follows [Semantic Versioning](https://semver.org/).
   written out inline at three call sites and only the extraction one caught a bad value, so
   `"parallel": "x"` raised inside the other two views. All three share one resolver now, so they
   coerce the same way.
-- **A lorebook crawl found the first page and nothing else on some wikis.** The crawler scraped a page
-  and then fetched the same page a second time, as plain HTML, purely to collect its links. On Fandom
-  that second route is behind a Cloudflare managed challenge while `api.php` is not, so the scrape
-  succeeded and the link fetch was refused - the crawl kept the seed, found no links, and spent its
-  retries on a request that was never going to be answered. Links now come from the HTML the scrape
-  already returned, which halves the requests per page and skips the challenged route. Measured on a
-  real wiki behind a challenge: 1 page before, 12 after, with nothing lost. Where a scrape returns no
-  HTML of its own the crawler still fetches the page, so nothing stops finding links.
 - Model usage no longer counts waiting as working. A call's recorded duration starts when it is sent
   rather than when it is queued, so the seconds in CONFIG -> model usage are the provider's time and
   not time spent behind the request limit, and the log stops announcing a send for a call that is
