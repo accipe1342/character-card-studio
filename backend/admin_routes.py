@@ -110,10 +110,8 @@ def startup_backup():
 
 
 def _load_settings():
-    try:
-        return json.loads(SETTINGS_PATH.read_text(encoding="utf-8"))
-    except Exception:
-        return {}
+    from settings_store import read_settings
+    return read_settings()
 
 
 def load_presets():
@@ -177,9 +175,8 @@ def api_save_presets():
         presets[task] = {"provider": prov, "model": model}
     if not any(t in data for t in PRESET_TASKS) and "model_presets" not in settings:
         return jsonify({"ok": True, "presets": presets})          # nothing sent, nothing saved
-    settings["model_presets"] = presets
-    SETTINGS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    SETTINGS_PATH.write_text(json.dumps(settings, ensure_ascii=False, indent=2), encoding="utf-8")
+    from settings_store import update_settings
+    update_settings({"model_presets": presets})      # the user file only; defaults stay untouched
     return jsonify({"ok": True, "presets": presets})
 
 

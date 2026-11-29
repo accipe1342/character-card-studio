@@ -487,17 +487,13 @@ def run_lore_crawl_job(
 
 
 def load_config():
-    if not CONFIG_PATH.exists():
-        return {"use_templates": False}
-
-    with open(CONFIG_PATH, "r", encoding="utf-8") as f:
-        return json.load(f)
+    from settings_store import read_settings
+    return read_settings() or {"use_templates": False}
 
 
 def save_config(data):
-    CONFIG_PATH.parent.mkdir(exist_ok=True)
-    with open(CONFIG_PATH, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2)
+    from settings_store import update_settings
+    update_settings(data)
 
 
 BASE_DIR = Path(__file__).resolve().parent          # backend/
@@ -1454,14 +1450,9 @@ def api_save_prompts():
                 existing[key] = str(data.get(key) or "")
         templates_path.write_text(json.dumps(existing, ensure_ascii=False, indent=2), encoding="utf-8")
 
-        # use_templates / temperature / max tokens go to settings.json (where the generator reads them)
-        settings_path = BASE_DIR / "config" / "settings.json"
+        # use_templates / temperature / max tokens are this machine's choices, so they go to the user
+        # settings file, never to the tracked defaults (see settings_store)
         settings = {}
-        if settings_path.exists():
-            try:
-                settings = json.loads(settings_path.read_text(encoding="utf-8")) or {}
-            except (OSError, ValueError):
-                settings = {}
         try:
             if "use_templates" in data:
                 settings["use_templates"] = bool(data.get("use_templates"))
@@ -1481,7 +1472,8 @@ def api_save_prompts():
                 settings["helper_timeout"] = max(15, min(int(data["helper_timeout"]), 600))
         except (TypeError, ValueError):
             return jsonify({"error": "Temperature, token limits and the request limit must be numbers."}), 400
-        settings_path.write_text(json.dumps(settings, ensure_ascii=False, indent=2), encoding="utf-8")
+        from settings_store import update_settings
+        update_settings(settings)                     # only the keys that were sent change
 
         return jsonify({"ok": True})
     except Exception as e:

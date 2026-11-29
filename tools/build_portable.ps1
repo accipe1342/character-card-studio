@@ -84,6 +84,11 @@ New-Item -ItemType Directory -Force -Path (Join-Path $stage "data") | Out-Null
 # Nothing here needs the test suite or bytecode caches along for the ride. -Include is deliberately
 # not used: with -Recurse it matches nothing unless the path ends in \*, which fails silently.
 if (Test-Path (Join-Path $stage "backend\tests")) { Remove-Item (Join-Path $stage "backend\tests") -Recurse -Force }
+# Copy-Item -Recurse takes backend\config wholesale, so without this the zip ships whatever the
+# person building the release had saved: their model presets, their temperature, their reply
+# ceiling. A preset naming a NanoGPT model reaches downloaders who may have no NanoGPT key.
+# settings.default.json is the one that ships; this one is per-machine.
+if (Test-Path (Join-Path $stage "backend\config\settings.json")) { Remove-Item (Join-Path $stage "backend\config\settings.json") -Force }
 Get-ChildItem $stage -Recurse -Directory | Where-Object { $_.Name -eq "__pycache__" } |
     Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
 

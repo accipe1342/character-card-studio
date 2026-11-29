@@ -10,14 +10,13 @@ import app as A
 SKIP = {"/api/st/test"}                    # tries the network on purpose; covered by the SillyTavern tests
 
 
-def test_no_route_crashes_or_returns_html(client, H, monkeypatch, tmp_path):
+def test_no_route_crashes_or_returns_html(client, H, monkeypatch, tmp_path, config_file):
     (tmp_path / "config").mkdir()
-    for f in ("prompts.json", "settings.json"):
-        (tmp_path / "config" / f).write_text((A.BASE_DIR / "config" / f).read_text(encoding="utf-8"), encoding="utf-8")
+    (tmp_path / "config" / "prompts.json").write_text(
+        (A.BASE_DIR / "config" / "prompts.json").read_text(encoding="utf-8"), encoding="utf-8")
     monkeypatch.setattr(A, "BASE_DIR", tmp_path)              # the probes must not touch the real config
     monkeypatch.setattr(A, "ENV_PATH", tmp_path / ".env")
-    import admin_routes
-    monkeypatch.setattr(admin_routes, "SETTINGS_PATH", tmp_path / "config" / "settings.json")
+    config_file.write({})
     bad = []
     for rule in A.app.url_map.iter_rules():
         if rule.endpoint == "static" or rule.rule in SKIP or not rule.rule.startswith("/api/"):
@@ -41,15 +40,16 @@ def test_missing_rows_are_404(client, H):
     assert client.post("/api/card/999999/duplicate", headers=H, json={}).status_code == 404
 
 
-def test_saving_settings_keeps_what_was_not_sent(client, H, monkeypatch, tmp_path):
+def test_saving_settings_keeps_what_was_not_sent(client, H, monkeypatch, tmp_path, config_file):
     (tmp_path / "config").mkdir()
     (tmp_path / "config" / "prompts.json").write_text(json.dumps({
         "character_generation_template": "CHAR {source_json}", "field_regeneration_template": "FIELD",
         "lore_generation_template": "LORE"}), encoding="utf-8")
-    (tmp_path / "config" / "settings.json").write_text(json.dumps({"use_templates": True, "temperature": 0.7,
-                                                                    "max_tokens": 4096, "model_presets": {"x": 1}}))
-    monkeypatch.setattr(A, "BASE_DIR", tmp_path)
-    read = lambda f: json.loads((tmp_path / "config" / f).read_text(encoding="utf-8"))
+    config_file.write({"use_templates": True, "temperature": 0.7, "max_tokens": 4096,
+                       "model_presets": {"x": 1}})
+    monkeypatch.setattr(A, "BASE_DIR", tmp_path)                 # prompts.json only
+    read = lambda f: (config_file() if f == "settings.json"
+                      else json.loads((tmp_path / "config" / f).read_text(encoding="utf-8")))
     assert client.post("/api/config/prompts", headers=H, json={}).status_code == 200
     assert read("prompts.json")["character_generation_template"] == "CHAR {source_json}"
     assert read("settings.json") == {"use_templates": True, "temperature": 0.7, "max_tokens": 4096, "model_presets": {"x": 1}}
@@ -61,13 +61,10 @@ def test_saving_settings_keeps_what_was_not_sent(client, H, monkeypatch, tmp_pat
     assert r.status_code == 400 and "numbers" in r.get_json()["error"]
 
 
-def test_presets_keep_tasks_not_sent(client, H, monkeypatch, tmp_path):
-    import admin_routes
-    path = tmp_path / "settings.json"
-    path.write_text(json.dumps({"model_presets": {"critic": {"provider": "local", "model": "m1"}}}))
-    monkeypatch.setattr(admin_routes, "SETTINGS_PATH", path)
+def test_presets_keep_tasks_not_sent(client, H, config_file):
+    config_file.write({"model_presets": {"critic": {"provider": "local", "model": "m1"}}})
     client.post("/api/config/presets", headers=H, json={"card": {"provider": "openrouter", "model": "m2"}})
-    pr = json.loads(path.read_text())["model_presets"]
+    pr = config_file()["model_presets"]
     assert pr["critic"] == {"provider": "local", "model": "m1"} and pr["card"] == {"provider": "openrouter", "model": "m2"}
     assert client.post("/api/config/presets", headers=H, json={"card": "nonsense"}).status_code == 400
 

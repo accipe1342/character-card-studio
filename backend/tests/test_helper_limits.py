@@ -107,12 +107,12 @@ def test_a_bad_on_retry_cannot_break_the_request(monkeypatch):
 
 # ------------------------------------------------------------ config route
 
-def test_the_config_route_round_trips_the_helper_limits(client, H, monkeypatch, tmp_path):
+def test_the_config_route_round_trips_the_helper_limits(client, H, monkeypatch, tmp_path, config_file):
     (tmp_path / "config").mkdir()
     (tmp_path / "config" / "prompts.json").write_text("{}", encoding="utf-8")
-    (tmp_path / "config" / "settings.json").write_text("{}", encoding="utf-8")
-    monkeypatch.setattr(A, "BASE_DIR", tmp_path)
-    read = lambda: json.loads((tmp_path / "config" / "settings.json").read_text(encoding="utf-8"))
+    monkeypatch.setattr(A, "BASE_DIR", tmp_path)                 # prompts.json only
+    config_file.write({})
+    read = config_file
 
     client.post("/api/config/prompts", headers=H,
                 json={"helper_max_steps": 3, "helper_reply_tokens": 4096, "helper_timeout": 45})

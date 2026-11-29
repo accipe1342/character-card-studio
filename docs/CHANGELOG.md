@@ -9,6 +9,28 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Fixed
+- **The portable zip and every clone carried the release builder's own CONFIG.** `backend/config/`
+  was copied into the build wholesale and `settings.json` was tracked in git, so whatever the person
+  cutting the release had saved travelled with it - temperature, token limits, and `model_presets`.
+  A preset naming a NanoGPT model reached people who may have no NanoGPT key, pointing SCRIBE-01 at a
+  model they cannot call. Saving CONFIG also dirtied a tracked file, so `git pull` conflicted on
+  upgrade; that had already been hit once, over `max_parallel`.
+  CONFIG is two files now. `settings.default.json` is tracked and is the product's own defaults,
+  including `use_templates`, which keeps the shipped prompt templates on. `settings.json` is this
+  machine's choices, is gitignored, is not created until something is saved, and is excluded from the
+  portable build. Reads merge the two with the machine's choices on top; writes only ever touch the
+  user file. Nothing about an existing install changes: a `settings.json` already there keeps working
+  and keeps winning.
+- **SCRIBE-01 could end a message having saved nothing, and say nothing about it.** When a reply ran
+  out of room before she had written her tool call, the repair step salvaged the prose, the actions
+  came back empty, and the round ended looking like a considered answer - with an empty CHANGES panel
+  and no error anywhere. She now notices, asks once more with the instruction to put the action first
+  and keep the message to one sentence, and if that also fails the reply says plainly that nothing was
+  saved and which setting lifts the ceiling. The retry is spent once per message, so a model that
+  overflows every time cannot eat the step budget.
+- **Tests read this machine's saved CONFIG.** A reply ceiling set in the UI changed what the tests
+  sent, so a suite could pass on one machine and fail on another. They run against a throwaway
+  settings file now.
 - **SCRIBE-01 could answer with a whole card and save nothing.** Asked for a character, she replied
   with every field written out in the chat and the CHANGES panel stayed empty. The cause is a reply
   that runs out of room: a model that reaches its ceiling stops mid-JSON, `json_repair` salvages the

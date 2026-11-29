@@ -519,11 +519,9 @@ def _ensure_list(value: Any) -> list:
 
 
 def load_runtime_config():
-    try:
-        with open(Path(__file__).resolve().parent / "config" / "settings.json", "r") as f:
-            return json.load(f)
-    except Exception:
-        return {"use_templates": False, "temperature": 0.7, "max_tokens": 4096}
+    """The shipped defaults with this machine's saved choices over the top (see settings_store)."""
+    from settings_store import read_settings
+    return read_settings() or {"use_templates": False, "temperature": 0.7, "max_tokens": 4096}
 
 
 MAX_PARALLEL_HARD = 6          # the most this app will ever have in flight, whatever CONFIG asks for

@@ -65,3 +65,8 @@ _to_delete/
 # Portable build output and its download cache (tools/build_portable.ps1)
 dist_portable/
 tools/.cache/
+
+# This machine's CONFIG. The shipped defaults are backend/config/settings.default.json;
+# saving in the app writes here, so tracking this would conflict on every upgrade and would
+# carry the release builder's model presets into every clone and portable zip.
+backend/config/settings.json

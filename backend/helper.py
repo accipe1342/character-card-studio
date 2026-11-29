@@ -712,14 +712,21 @@ def _limits():
             _num("helper_timeout", HELPER_TIMEOUT, 15, 600))
 
 
-def cut_off_notice(room: int) -> str:
+def cut_off_notice(room: int, saved: bool = True) -> str:
     """What to tell someone whose answer stopped mid-sentence.
 
     Her room for one answer is helper_reply_tokens, which _limits() reads - so this names Reply Length
-    Limit. It used to say 'Max tokens', a setting that does not govern her and would not have helped."""
-    return (f"Report: the model ran out of room mid-answer, so part of this may be unfinished. Its ceiling "
-            f"for one answer is {int(room):,} tokens - raise 'Reply Length Limit' in CONFIG -> SCRIBE-01, "
-            f"or use a model that does not spend its budget thinking.")
+    Limit. It used to say 'Max tokens', a setting that does not govern her and would not have helped.
+
+    `saved=False` is the case that used to be invisible: the reply was cut off before the actions were
+    written, json_repair salvaged the prose alone, _parse saw no actions, and the run ended looking
+    like a considered answer with an empty CHANGES panel and no error anywhere."""
+    where = (f"Its ceiling for one answer is {int(room):,} tokens - raise 'Reply Length Limit' in "
+             f"CONFIG -> SCRIBE-01, or use a model that does not spend its budget thinking.")
+    if saved:
+        return f"Report: the model ran out of room mid-answer, so part of this may be unfinished. {where}"
+    return (f"Report: the answer was cut off before I had written the part that saves anything, so "
+            f"**nothing was saved** - what is above is text only. {where}")
 
 
 def ask_model(provider, model, system, transcript, room=None, timeout=None, on_retry=None):
@@ -782,6 +789,7 @@ def api_helper_chat():
     spend = {"prompt_tokens": 0, "completion_tokens": 0, "calls": 0, "provider": provider, "model": model}
     _run_set(run_id, message=f"asking {provider}/{model or 'the default model'}", step=1)
     says, steps, log = [], 0, []
+    lost_actions = False      # a cut-off reply has already cost one retry; do not spend the budget on it
     max_steps, room, timeout = _limits()
     _run_set(run_id, of=max_steps)
     transcript = "CONVERSATION:\n" + "\n".join(lines)
@@ -806,6 +814,20 @@ def api_helper_chat():
                 if used.get("cut_off") or G.was_cut_off(used.get("finish_reason") or ""):
                     spend["cut_off"] = True       # providers spell it "length", "max_tokens", ...
             say, acts = _parse(res)
+            # A cut-off reply with no actions is the silent failure: json_repair salvaged the prose,
+            # the tool call never arrived, and without this the loop would break and look like she
+            # chose not to act. Ask once more, action first, so it fits inside the ceiling.
+            if (used and (used.get("cut_off") or G.was_cut_off(used.get("finish_reason") or ""))
+                    and not acts and not lost_actions):
+                lost_actions = True
+                _run_set(run_id, message="the answer was cut off before its tool call - asking again, briefly")
+                transcript += (f"\nYOU (step {steps}): [reply cut off at {room} tokens before any actions "
+                               f"were written, so nothing was saved]"
+                               "\nYour last reply ran out of room before the \"actions\" list, so none of it "
+                               "was applied. Answer again and put the actions FIRST, with \"say\" kept to one "
+                               "short sentence. If one call would be too long, make the card now with the "
+                               "main fields and fill the rest on the next step.")
+                continue
             if acts:
                 names = ", ".join(str(a.get("tool") or "?") for a in acts[:MAX_ACTIONS])
                 _run_set(run_id, message=f"running {names}", tools=[str(a.get('tool') or '?') for a in acts])
@@ -829,8 +851,8 @@ def api_helper_chat():
             return jsonify({"error": err, "chat_id": chat_id}), 502
         says.append(f"Report: stopped early. {err}")
     _run_set(run_id, done=True, message="writing the reply", changes=len(ctx["changes"]))
-    if spend.get("cut_off"):      # a half-written answer explains a half-written card
-        says.append(cut_off_notice(room))
+    if spend.get("cut_off"):      # a half-written answer explains a half-written card, or no card
+        says.append(cut_off_notice(room, saved=bool(ctx["changes"])))
     reply = "\n\n".join(dict.fromkeys(s for s in says if s)) or "Report: done."
     meta = {**spend, "seconds": round(time.time() - t_start, 1), "steps": steps, "changes": len(ctx["changes"])}
     mid = _q("INSERT INTO helper_messages (chat_id, role, content, meta_json) VALUES (?, 'helper', ?, ?)",
