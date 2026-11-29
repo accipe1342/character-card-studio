@@ -26,7 +26,7 @@ with sync_playwright() as p:
     pg.screenshot(path=OUT + "/critique_full.png", full_page=False)
     with pg.expect_download() as dl:
         pg.get_by_role("button", name="↓ DOWNLOAD .MD").click()
-    md = open(dl.value.path()).read()
+    md = open(dl.value.path(), encoding="utf-8").read()   # the .md is UTF-8; cp1252 is the Windows default
     ok(md.startswith("# Critique: Lanternfall") and "## The biggest problems" in md, "markdown download")
     pg.get_by_role("button", name="CLOSE", exact=True).click(); pg.wait_for_timeout(300)
     ok(pg.locator("text=LATEST VERDICT").count() == 1 and pg.locator("text=/average \\d/").count() == 1, "latest verdict + scores in panel")

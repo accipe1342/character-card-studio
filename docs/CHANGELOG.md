@@ -9,6 +9,14 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 ## [2.9.5] - 2026-11-29
 
 ### Fixed
+- **The browser tests could not make a cast card.** Labelling model usage added a `task=` keyword to
+  the call that builds a group card, and the e2e mock's stand-in for it pinned three positional
+  arguments, so the call raised instead of answering. Every hand-rolled stand-in for a model call now
+  takes `**kwargs`, and a test checks that they do: the same shape had already broken two unit-test
+  stubs during this release, each found only by running the suite that used it. Two more rigid stubs
+  turned up when the check was written. The browser tests also no longer die part way through on a
+  Windows console: output is forced to UTF-8, and a downloaded `.md` is read as UTF-8 rather than
+  cp1252.
 - **SCRIBE-01 could send a model name to the wrong provider.** Her model comes from CONFIG -> Model
   presets -> SCRIBE-01, but her provider came from whichever studio was on screen whenever that field
   was left blank - so opening a card made on OpenRouter aimed a NanoGPT model name at OpenRouter and

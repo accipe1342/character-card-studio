@@ -1,3 +1,13 @@
+import sys
+
+# A Windows console defaults to cp1252, so printing a test name that carries a character from the UI
+# - a check mark in a dropdown option, say - ends the run with UnicodeEncodeError half way through.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 """Small helpers for the browser tests: the toolbars keep most actions in menus (NEW / TOOLS / EXPORT /
 GENERATE), so a test opens the menu and then picks the item."""
 import re

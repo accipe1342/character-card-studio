@@ -99,6 +99,8 @@ NARR = {"name": "Lanternfall Narrator", "description": "The Aldmere of this stor
     "personality": "Vivid.", "scenario": "After the trap.", "first_mes": "Glimmerflies drift past you.", "system_prompt": "Narrate.", "tags": ["saga"]}
 A.generate_full_card = lambda source, provider, model, options=None: {"name": source["title"], "description": "Generated from the fic: " + (source["normalized"].get("summary") or "")[:200],
     "personality": "Cheerful.", "scenario": "", "first_mes": "Hi!", "mes_example": "", "tags": ["fic"], "structured_profile": {}, "alternate_greetings": []}
-A._gen_request = lambda provider, model, prompt: {"name": "Kestrels Cast", "description": "Ilsa and Corin together.",
+# **k, like the other stubs here: a new keyword on the real _request (task=, timeout=, ...) must
+# not break the browser tests. A three-argument version of this broke cast-card generation.
+A._gen_request = lambda provider, model, prompt, **k: {"name": "Kestrels Cast", "description": "Ilsa and Corin together.",
     "personality": "Bubbly.", "scenario": "On the airship.", "first_mes": "Ilsa: Ready? Corin: Always!", "mes_example": "", "tags": ["cast"]}
 A.app.run(host="127.0.0.1", port=5000, threaded=True, use_reloader=False)

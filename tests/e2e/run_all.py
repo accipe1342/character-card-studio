@@ -38,7 +38,9 @@ def main():
             sys.exit("The mock backend or the proxy did not start")
         for s in SCRIPTS:
             print(f"== {s}", flush=True)
-            r = subprocess.run([sys.executable, os.path.join(HERE, s)], capture_output=True, text=True)
+            env = {**os.environ, "PYTHONIOENCODING": "utf-8"}      # children print UI text; cp1252 cannot
+            r = subprocess.run([sys.executable, os.path.join(HERE, s)], capture_output=True,
+                               text=True, encoding="utf-8", errors="replace", env=env)
             out = r.stdout + r.stderr
             print("\n".join(l for l in out.splitlines() if l.startswith(("PASS", "FAIL", "FAILS"))))
             if r.returncode or "FAIL " in out or "Traceback" in out:

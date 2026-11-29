@@ -97,7 +97,7 @@ def test_resend_preview_and_skip(client, H, proj):
 def test_trim(client, H, monkeypatch):
     seen = {}
 
-    def fake_req(provider, model, prompt, system=None, max_tokens=None):
+    def fake_req(provider, model, prompt, system=None, max_tokens=None, **kw):
         seen["system"], seen["prompt"] = system, prompt
         return {"text": "Short version."}
     monkeypatch.setattr(A, "_request", fake_req)
@@ -115,7 +115,7 @@ def test_trim(client, H, monkeypatch):
 def test_interview(client, H, proj, monkeypatch):
     seen = []
 
-    def fake_req(provider, model, prompt, system=None, max_tokens=None):
+    def fake_req(provider, model, prompt, system=None, max_tokens=None, **kw):
         seen.append((system, prompt))
         if "check an interview" in (system or ""):
             return {"issues": ["Says she hates the docks."], "verdict": "One slip."}
