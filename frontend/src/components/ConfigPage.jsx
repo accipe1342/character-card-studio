@@ -26,7 +26,7 @@
  *   prompt_templates.py's default dict.
  */
 
-import { testSillyTavern } from "../lib/api";
+import { testSillyTavern, MAX_PARALLEL_HARD } from "../lib/api";
 import { useState, useEffect } from "react";
 import AdminPanels from "./AdminPanels";
 
@@ -86,6 +86,7 @@ export default function ConfigPage({ t = {}, showToast }) {
     temperature: 0.7,
     max_tokens: 4096,
     extract_max_tokens: 8000,
+    max_parallel: MAX_PARALLEL_HARD,
   });
   const [envKeys, setEnvKeys] = useState({
     NANOGPT_API_KEY: "",
@@ -247,6 +248,31 @@ export default function ConfigPage({ t = {}, showToast }) {
               200 tokens, so this fits roughly {Math.floor((templates.extract_max_tokens ?? 8000) / 200)} per call. Detail calls batch 5 entities, so
               4096+ is plenty; raise it if inventory lists get cut off. Reasoning models spend part of this on thinking.
               If your model or provider caps output lower, requests may fail: lower this value.
+            </div>
+          </div>
+
+          {/* Requests at once - a ceiling, not a target */}
+          <div style={{ gridColumn: "1 / -1" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+              <label style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.06em" }}>Requests at Once</label>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>{templates.max_parallel ?? MAX_PARALLEL_HARD}</span>
+            </div>
+            <input
+              type="range" min="1" max={MAX_PARALLEL_HARD} step="1"
+              value={templates.max_parallel ?? MAX_PARALLEL_HARD}
+              onChange={e => setTemplates(p => ({ ...p, max_parallel: parseInt(e.target.value) }))}
+              style={{ width: "100%", accentColor: "var(--signal-text)" }}
+            />
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "var(--signal-text-dim)", marginTop: 4 }}>
+              <span>1 — one at a time</span>
+              <span>{MAX_PARALLEL_HARD} — fastest</span>
+            </div>
+            <div style={{ fontSize: 10, color: "var(--signal-text-dim)", marginTop: 4 }}>
+              The most model calls this app will ever have in flight at once. Set it to what your provider
+              allows — two, if a third request gets you rate-limited. It holds across everything at once, not
+              per job: run an extraction and a Chapter Sweep together and the total still stops here. A call
+              over the limit waits its turn rather than failing, so jobs take longer at a low setting instead
+              of breaking. Text Studio's "Chunks at once" slider stops here too.
             </div>
           </div>
         </div>

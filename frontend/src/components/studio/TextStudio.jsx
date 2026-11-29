@@ -48,7 +48,7 @@ import {
   listTextProjects, getTextProject, deleteTextProject, rechunkTextProject,
   startTextExtract, patchTextEntity, deleteTextEntity, mergeTextEntities, commitTextProject,
   restoreTextEntity, emptyTextTrash, getTextRecap, saveTextRecap, saveRecapPosition, setLoreCutoff, setOftenHere, getRelationGraph, textEntityToSource, makeNarratorCard, startCastCards, writeRecapAI,
-  getPresets,
+  getPresets, getMaxParallel, MAX_PARALLEL_HARD,
 } from "../../lib/api";
 
 const ENTITY_TYPES = ["character", "place", "faction", "event", "item", "ability", "concept"];
@@ -188,6 +188,11 @@ export default function TextStudio({ t = {}, showToast, onOpenLore, onMakeCard, 
   const [mode, setMode] = useState("deep"); // "deep" | "quick"
   const [force, setForce] = useState(false);
   const [parallel, setParallel] = useState(3); // chunks sent to the model at once
+  const [maxParallel, setMaxParallel] = useState(MAX_PARALLEL_HARD); // CONFIG's ceiling; the slider stops here
+  // what the studio shows, sends and hands to the critic panel. The ceiling is read once on mount,
+  // so a change in CONFIG is not picked up until the page is reloaded; the backend holds the real
+  // limit either way. This only keeps the readout, the slider and the request on the same number.
+  const atOnce = Math.min(parallel, maxParallel);
 
   // job
   const [job, setJob] = useState(null);
@@ -229,6 +234,13 @@ export default function TextStudio({ t = {}, showToast, onOpenLore, onMakeCard, 
     getPresets().then((p) => {          // Config → Model presets
       if (p?.extract?.model) { setProvider(p.extract.provider || "nanogpt"); setModel(p.extract.model); }
     }).catch(() => {});
+    // CONFIG → Requests at once. This slider resets to 3 on every reload, so it cannot be the place
+    // a provider's limit is remembered: it only narrows itself to the ceiling CONFIG holds. The
+    // backend clamps every fan-out anyway, so this is about not offering a number that will be ignored.
+    getMaxParallel().then((cap) => {
+      setMaxParallel(cap);
+      setParallel((n) => Math.min(n, cap));
+    });
   }, []);
 
   async function loadProjects() {
@@ -315,7 +327,7 @@ export default function TextStudio({ t = {}, showToast, onOpenLore, onMakeCard, 
     if (force && !mergeOnly && !only && !window.confirm(`Redo all ${project.chunks.length} chunks from scratch? This makes new model calls for every chunk.`)) return;
     setError(""); setBusy(true);
     try {
-      const res = await startTextExtract(project.id, { provider, model, condense, mode, parallel, force: force && !mergeOnly && !only, merge_only: mergeOnly, only });
+      const res = await startTextExtract(project.id, { provider, model, condense, mode, parallel: atOnce, force: force && !mergeOnly && !only, merge_only: mergeOnly, only });
       if (res.already_running) showToast && showToast("Extraction is already running for this text; following it.");
       setJob(null); setJobKind("extract"); setJobId(res.job_id);
     } catch (e) { setError(e.message); setBusy(false); }
@@ -851,7 +863,7 @@ export default function TextStudio({ t = {}, showToast, onOpenLore, onMakeCard, 
           </button>
         </section>
 
-        <CriticPanel project={project} parallel={parallel} showToast={showToast} setError={setError} t={t} />
+        <CriticPanel project={project} parallel={atOnce} showToast={showToast} setError={setError} t={t} />
         </div>
 
         {/* ───────── MIDDLE: pipeline ───────── */}
@@ -898,15 +910,17 @@ export default function TextStudio({ t = {}, showToast, onOpenLore, onMakeCard, 
 
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: 12 }}>
               <span style={{ ...label, margin: 0 }}>{(t.chunksAtOnce || "Chunks at once").toUpperCase()}</span>
-              <span style={{ fontSize: 13, fontWeight: 700 }}>{parallel}</span>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>{atOnce}</span>
             </div>
-            <input type="range" min="1" max="6" step="1" value={parallel} onChange={(e) => setParallel(parseInt(e.target.value))}
+            <input type="range" min="1" max={maxParallel} step="1" value={atOnce}
+              onChange={(e) => setParallel(parseInt(e.target.value))}
               style={{ width: "100%", accentColor: "var(--signal-text)", marginTop: 6 }} />
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "var(--signal-text-dim)" }}>
-              <span>1 — gentle</span><span>6 — fastest</span>
+              <span>1 — gentle</span><span>{maxParallel} — fastest</span>
             </div>
             <div style={hint}>
               Chunks sent to the model at once. Lower it if your provider rate-limits you.
+              {maxParallel < MAX_PARALLEL_HARD && <> Capped at {maxParallel} by CONFIG → Requests at once.</>}
               {remaining > 0 && <> ≈ {remaining * (mode === "deep" ? 7 : 1)} model calls for the {remaining} chunk(s) left.</>}
             </div>
 

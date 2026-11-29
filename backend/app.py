@@ -132,6 +132,7 @@ from generator import (
     request_text, text_of, list_of,
     _ensure_list, greeting_style, tidy_text, tidy_card, clean_card_payload,
     load_runtime_config,
+    MAX_PARALLEL_HARD,
 )
 from preview import (build_export_card_json, build_export_card_v3, format_structured_profile_text, normalise_lore_items,
                      character_book_from_items, world_info_book)
@@ -1428,6 +1429,7 @@ def api_get_prompts():
         "temperature": config.get("temperature", 0.7),
         "max_tokens": config.get("max_tokens", 4096),
         "extract_max_tokens": config.get("extract_max_tokens", 8000),
+        "max_parallel": config.get("max_parallel", MAX_PARALLEL_HARD),
     })
 
 
@@ -1466,8 +1468,10 @@ def api_save_prompts():
                 settings["max_tokens"] = max(64, min(int(data["max_tokens"]), 131072))
             if "extract_max_tokens" in data:
                 settings["extract_max_tokens"] = max(1024, min(int(data["extract_max_tokens"]), 32768))
+            if "max_parallel" in data:
+                settings["max_parallel"] = max(1, min(int(data["max_parallel"]), MAX_PARALLEL_HARD))
         except (TypeError, ValueError):
-            return jsonify({"error": "Temperature and token limits must be numbers."}), 400
+            return jsonify({"error": "Temperature, token limits and the request limit must be numbers."}), 400
         settings_path.write_text(json.dumps(settings, ensure_ascii=False, indent=2), encoding="utf-8")
 
         return jsonify({"ok": True})

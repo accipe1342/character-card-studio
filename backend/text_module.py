@@ -62,7 +62,7 @@ from flask import Blueprint, jsonify, request
 from database import (_conn, create_lore_project, create_or_update_card, get_card, list_lore_projects,
                       save_lore_entry, save_source)
 from preview import build_export_card_json, character_book_from_items, normalise_lore_items
-from generator import _request, request_text, text_of, list_of, number_of, tidy_card
+from generator import _request, request_text, resolve_workers, text_of, list_of, number_of, tidy_card
 
 
 def _ask_text(provider, model, prompt, system, key):
@@ -1407,10 +1407,7 @@ def api_text_extract(pid):
     only = {int(i) for i in (body.get("only") or []) if str(i).lstrip("-").isdigit()}   # redo just these chunks
     mode = "deep" if body.get("mode") == "deep" else "quick"
     chunks = json.loads(r["chunks_json"])
-    try:
-        workers = max(1, min(int(body.get("parallel") or 3), 6))
-    except (TypeError, ValueError):
-        workers = 3
+    workers = resolve_workers(body.get("parallel"))   # CONFIG's ceiling wins over whatever the UI sent
     with _EXTRACT_LOCK:
         if pid in _EXTRACT_RUNNING:
             _log(f"extract project={pid}: already running as job {_EXTRACT_RUNNING[pid]}, not starting a second run")
@@ -2749,7 +2746,7 @@ def api_text_critique(pid):
     if not sel:
         return jsonify({"error": "Nothing to critique: load a text first."}), 400
     scope = str(d.get("scope_label") or ("Whole text" if not pick else f"{len(sel)} part(s)"))
-    workers = max(1, min(int(d.get("parallel") or 3), 6))
+    workers = resolve_workers(d.get("parallel"))      # CONFIG's ceiling wins over whatever the UI sent
     job_id = _create_job()
 
     def run():

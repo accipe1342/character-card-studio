@@ -8,6 +8,33 @@ Versioning follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **A limit on simultaneous requests that holds across the whole app** (CONFIG -> Requests at once). A
+  provider that allows two requests at once rate-limits the third. Text Studio's "Chunks at once"
+  slider could already be dropped to two, but it is browser state: it went back to three on every
+  reload and only ever applied to the studio you were looking at, so a limit set there stopped
+  existing the moment the page was refreshed.
+  The ceiling is a setting now, and it is held at the single call every provider request passes
+  through, not per job. Sizing each thread pool to it is not enough on its own: the three things that
+  fan out - extraction, the critic reading each part, and Chapter Sweep - can run at the same time as
+  one another, and an extraction alongside a Chapter Sweep reached twice the ceiling with each job
+  individually obeying it. A call over the limit now waits for a slot instead of going out, so a low
+  setting makes jobs take longer rather than breaking them, and the back-off between retries holds no
+  slot. Text Studio's slider stops at the ceiling and says what capped it.
+  An install that never touches the setting behaves exactly as before: with nothing saved the ceiling
+  is six, which is what 2.9.x allowed each fan-out unconditionally. Saving it applies to the next call
+  without a restart, like temperature and the token limits.
+
+### Fixed
+- A non-numeric `parallel` in a request no longer fails Chapter Sweep or a critique. The clamp was
+  written out inline at three call sites and only the extraction one caught a bad value, so
+  `"parallel": "x"` raised inside the other two views. All three share one resolver now, so they
+  coerce the same way.
+- Model usage no longer counts waiting as working. A call's recorded duration starts when it is sent
+  rather than when it is queued, so the seconds in CONFIG -> model usage are the provider's time and
+  not time spent behind the request limit, and the log stops announcing a send for a call that is
+  still waiting for a slot.
+
 ## [2.9.2] - 2026-11-27
 
 ### Fixed

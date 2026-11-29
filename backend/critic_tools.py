@@ -20,7 +20,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from flask import Blueprint, jsonify, request
 
 import text_module as T
-from generator import number_of, request_text, text_of
+from generator import number_of, request_text, resolve_workers, text_of
 
 bp = Blueprint("critic_tools", __name__)
 
@@ -78,7 +78,7 @@ def api_sweep(pid):
     chunks = json.loads(r["chunks_json"] or "[]")
     if not chunks:
         return jsonify({"error": "Nothing to score: load a text first."}), 400
-    workers = max(1, min(int(d.get("parallel") or 3), 6))
+    workers = resolve_workers(d.get("parallel"))      # CONFIG's ceiling wins over whatever the UI sent
     job_id = T._create_job()
 
     def run():

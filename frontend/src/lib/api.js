@@ -25,6 +25,7 @@
  * regenerateField(...)           POST /api/card/:id/field/regen
  * regenerateFullCard(...)        POST /api/generate
  * fetchModels(provider)          GET  /api/models/:provider
+ * getMaxParallel()               GET  /api/config/prompts -> max_parallel (the fan-out ceiling)
  * getImageProxyUrl(imageUrl)     Returns proxied URL string (no fetch)
  *
  * LORE FUNCTIONS
@@ -196,6 +197,24 @@ export async function loadCard(cardId) {
   if (!res.ok) throw new Error(data.error || "Failed to load card");
   // Returns { card, source }
   return data;
+}
+
+/** The most the app will ever fan out to, whatever CONFIG asks for. Mirrors generator.MAX_PARALLEL_HARD;
+ *  the backend is what enforces it, this is so no slider offers a number that would be ignored. */
+export const MAX_PARALLEL_HARD = 6;
+
+/** The ceiling CONFIG puts on simultaneous model calls, so a studio can cap its own slider to it.
+ *  Falls back to the hard maximum if the backend is older or unreachable: the backend clamps every
+ *  fan-out itself, so a wrong answer here only ever means the slider offers too much. */
+export async function getMaxParallel() {
+  try {
+    const res = await fetch("/api/config/prompts");
+    const data = await readJsonSafe(res);
+    const cap = parseInt(data.max_parallel, 10);
+    return Number.isFinite(cap) ? Math.max(1, Math.min(cap, MAX_PARALLEL_HARD)) : MAX_PARALLEL_HARD;
+  } catch {
+    return MAX_PARALLEL_HARD;
+  }
 }
 
 export async function fetchModels(provider) {

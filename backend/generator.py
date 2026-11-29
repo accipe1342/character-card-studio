@@ -45,6 +45,7 @@ import os
 import re
 import threading
 import time
+from contextlib import contextmanager
 from typing import Any, Dict, Optional
 from prompt_templates import get_prompt_templates
 import requests
@@ -497,6 +498,76 @@ def load_runtime_config():
         return {"use_templates": False, "temperature": 0.7, "max_tokens": 4096}
 
 
+MAX_PARALLEL_HARD = 6          # the most this app will ever have in flight, whatever CONFIG asks for
+DEFAULT_PARALLEL = 3           # what a request that does not say gets, unchanged from 2.9.x
+
+_GATE = threading.Condition()  # guards _in_flight
+_in_flight = 0
+_HOLDS_SLOT = threading.local()
+
+
+def configured_ceiling() -> int:
+    """The ceiling as CONFIG holds it right now, clamped to 1..MAX_PARALLEL_HARD.
+
+    Read per call, like temperature and max_tokens, so saving CONFIG takes effect without a restart.
+    A missing or non-numeric value means the hard maximum, which is what 2.9.x enforced
+    unconditionally; a value below one means one, since zero calls at a time would never finish."""
+    try:
+        cap = int(load_runtime_config().get("max_parallel", MAX_PARALLEL_HARD))
+    except (TypeError, ValueError):
+        cap = MAX_PARALLEL_HARD
+    return max(1, min(cap, MAX_PARALLEL_HARD))
+
+
+def resolve_workers(requested) -> int:
+    """How wide a fan-out may be: what was asked for, capped by CONFIG's ceiling.
+
+    The Text Studio slider is useState, so it resets to 3 on every reload and is scoped to one
+    studio: a limit enforced only there stops existing the next time the page is refreshed. So each
+    fan-out point asks this instead of trusting the number in the request.
+
+    This sizes one thread pool. It is not what makes the ceiling hold - two jobs running at once
+    would each get a pool this wide and together exceed it. _request_slot is what bounds the app."""
+    try:
+        want = int(requested or DEFAULT_PARALLEL)      # 0 and None both mean "did not say", as before
+    except (TypeError, ValueError):
+        want = DEFAULT_PARALLEL
+    return max(1, min(want, configured_ceiling()))
+
+
+@contextmanager
+def _request_slot():
+    """Hold one of the configured number of concurrent provider calls while one is in flight.
+
+    resolve_workers caps each fan-out, but several jobs run at the same time - an extract alongside a
+    chapter sweep reached twice the ceiling - so the only place a ceiling can actually hold is here,
+    at the single call every provider request passes through.
+
+    The ceiling is re-read on the way in rather than baked into a fixed-size semaphore, so a change
+    in CONFIG applies to the next call. Lowering it never interrupts a call already in flight, it
+    only makes the ones behind wait longer. Waiters re-check on a short timeout as well as when a
+    slot is released, so raising the ceiling frees them even if nothing happens to be finishing.
+
+    Re-entrant per thread: a thread that already holds a slot passes straight through, so a provider
+    call made from inside another one cannot wait on itself and deadlock the app."""
+    global _in_flight
+    if getattr(_HOLDS_SLOT, "held", False):
+        yield                                          # already counted on this thread
+        return
+    with _GATE:
+        while _in_flight >= configured_ceiling():
+            _GATE.wait(0.5)
+        _in_flight += 1
+    _HOLDS_SLOT.held = True
+    try:
+        yield
+    finally:
+        _HOLDS_SLOT.held = False
+        with _GATE:
+            _in_flight -= 1
+            _GATE.notify_all()
+
+
 # -------------------------------------------------------------------------------
 # Provider layer  (now accepts separate system + user messages)
 # -------------------------------------------------------------------------------
@@ -653,15 +724,20 @@ def _request(
             retry_after = None
 
         try:
-            _log_dim(f"  -> sending (attempt {attempt})")
-            t0 = time.time()
-            response = requests.post(url, headers=headers, json=payload, timeout=TIMEOUT_SECONDS)
+            # Inside the slot: the log would otherwise announce a send while the call is still queued,
+            # and t0 would charge the queue wait to the provider, inflating the per-call seconds that
+            # CONFIG -> model usage reports. The retry back-off above deliberately holds no slot.
+            with _request_slot():
+                _log_dim(f"  -> sending (attempt {attempt})")
+                t0 = time.time()
+                response = requests.post(url, headers=headers, json=payload, timeout=TIMEOUT_SECONDS)
             _log_dim(f"  <- {response.status_code}")
 
             if response.status_code in _RETRYABLE_STATUS_CODES:
                 msg = f"HTTP {response.status_code} from {provider} (attempt {attempt})"
                 if response.status_code == 429:
-                    msg += " - rate limited; lower 'Chunks at once' if this keeps happening"
+                    msg += (" - rate limited; lower 'Requests at once' in CONFIG if this keeps "
+                            "happening, since that is the limit the whole app is held to")
                     retry_after = _parse_retry_after(response.headers.get("Retry-After"))
                     if retry_after is None:
                         retry_after = 10 * attempt     # no hint: back off harder than for other errors
